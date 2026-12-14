@@ -199,12 +199,25 @@ NT.envelopePath = function (cx, ty) {
  * at draw time. When a connector is active it replaces the procedural socket block
  * (drawTubeBack) and the metal collar (drawTubeFront / drawTubeFrontImage); the
  * renderer draws the sprite in the front layer via drawConnectorSprite(). Falls back
- * to the procedural socket/collar when base is 'off', tube art is 'procedural', or the sprite is missing.
- * `top` seats the socket-head body (>60% sprite width, fy~0.08-0.12) at the tube
- * glass-neck bottom (y~252) so the neck enters the socket and the flange lands on
- * the pedestal's top band (y~298-311); previously top=262 left a dark ~10px gap
- * between neck and socket that read as a floating tube. */
+ * to the procedural socket/collar when tube art is 'procedural' or the sprite is
+ * missing. `top` seats the socket-head body (>60% sprite width, fy~0.08-0.12) at
+ * the tube glass-neck bottom (y~252) so the neck enters the socket and the flange
+ * lands on the pedestal's top band (y~298-311); previously top=262 left a dark
+ * ~10px gap between neck and socket that read as a floating tube.
+ *
+ * base:'off' gets its own photographic socket: ONE stubby brass/bakelite sprite
+ * (assets/connectors/socket.png) used for all six tubes, replacing the drawn
+ * collar + socket block + floating pins. Same front-layer path via
+ * drawConnectorSprite(); the seat mirrors NT.CONNECTOR (mouth rim at the neck
+ * bottom). Falls back to the procedural socket/pins only when the sprite is
+ * missing or tube art is 'procedural'. */
 NT.CONNECTOR = { w: 54, top: 245 };  // sprite draw width (logical px) + socket-head top y
+
+/* base-off socket: 718x1048 source (1.46:1) → ~54x79 logical at w=54. top=248
+ * seats the mouth rim at the glass-neck bottom (~252); spans 248-327, so pin
+ * tips land where the procedural pins ended (~316) with ~49px of air above the
+ * window bottom (NT.H=376). */
+NT.SOCKET = { w: 54, top: 248 };
 
 NT.connectorFor = function (s) {
   const nc = (typeof window !== 'undefined' && window.NixieConnectors) || null;
@@ -214,15 +227,26 @@ NT.connectorFor = function (s) {
   return nc.get(s.base) || null;
 };
 
+NT.socketFor = function (s) {
+  const nc = (typeof window !== 'undefined' && window.NixieConnectors) || null;
+  // The base-off socket: image tube art + no base plate. One sprite, all tubes.
+  if (!s || s.base !== 'off' || s.tubeArt === 'procedural' || !nc || !nc.ready()) return null;
+  return nc.get('socket') || null;
+};
+
 NT.drawConnectorSprite = function (ctx, cx, s) {
-  const img = NT.connectorFor(s);
+  // Pedestal connector wins when a base plate is active; otherwise the
+  // base-off socket sprite takes the same front-layer slot.
+  const conn = NT.connectorFor(s);
+  const img = conn || NT.socketFor(s);
   if (!img) return false;
-  const dw = NT.CONNECTOR.w;
+  const geo = conn ? NT.CONNECTOR : NT.SOCKET;
+  const dw = geo.w;
   const dh = dw * (img.height / img.width);
   ctx.save();
   ctx.imageSmoothingEnabled = true;
   ctx.imageSmoothingQuality = 'high';
-  ctx.drawImage(img, cx - dw / 2, NT.CONNECTOR.top, dw, dh);
+  ctx.drawImage(img, cx - dw / 2, geo.top, dw, dh);
   ctx.restore();
   return true;
 };
@@ -257,8 +281,8 @@ NT.drawTubeBack = function (ctx, cx, s, lit, image) {
     ctx.fill();
   }
 
-  // socket block — skipped when a photographic connector is drawn in the front layer
-  if (!NT.connectorFor(s)) {
+  // socket block — skipped when a photographic connector or base-off socket is drawn in the front layer
+  if (!NT.connectorFor(s) && !NT.socketFor(s)) {
     const sock = ctx.createLinearGradient(cx - 26, 0, cx + 26, 0);
     sock.addColorStop(0, '#241f1b');
     sock.addColorStop(0.5, '#15110e');
@@ -278,8 +302,8 @@ NT.drawTubeBack = function (ctx, cx, s, lit, image) {
     ctx.stroke();
   }
 
-  if (s.base === 'off') {
-    // pins visible when floating
+  if (s.base === 'off' && !NT.socketFor(s)) {
+    // pins visible when floating — skipped when the photographic socket owns them
     for (const dx of [-16, -8, 0, 8, 16]) {
       const pg = ctx.createLinearGradient(0, ty + 274, 0, ty + 288);
       pg.addColorStop(0, '#c9a25a');
@@ -395,8 +419,8 @@ NT.drawTubeFront = function (ctx, cx, s, meshPattern) {
 
   ctx.restore();
 
-  // metal collar under envelope — skipped when a photographic connector is drawn
-  if (!NT.connectorFor(s)) {
+  // metal collar under envelope — skipped when a photographic connector or base-off socket is drawn
+  if (!NT.connectorFor(s) && !NT.socketFor(s)) {
     const col = ctx.createLinearGradient(cx - 21, 0, cx + 21, 0);
     col.addColorStop(0, '#3c4046');
     col.addColorStop(0.5, '#787f88');
@@ -608,9 +632,9 @@ NT.drawSpriteBloom = function (ctx, cx, col, alpha) {
 };
 
 /* Front layer for image mode: just the metal collar (sprite owns the glass).
- * Skipped when a photographic connector is active — the connector replaces it. */
+ * Skipped when a photographic connector or base-off socket is active — they replace it. */
 NT.drawTubeFrontImage = function (ctx, cx, s) {
-  if (NT.connectorFor(s)) return;
+  if (NT.connectorFor(s) || NT.socketFor(s)) return;
   const ty = NT.PAD_Y;
   const col = ctx.createLinearGradient(cx - 21, 0, cx + 21, 0);
   col.addColorStop(0, '#3c4046');
