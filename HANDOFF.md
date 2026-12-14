@@ -5,6 +5,7 @@ Nixie — a photorealistic nixie-tube clock desktop widget for Windows (Electron
 ## Run
 - Repo: `C:\Users\kluster\nixie` (remote: https://github.com/lankynibbs/nixie, **public** since 2026-12-14).
 - **Branches**: `main` = delivery/release branch; `develop` = active development (created from `main` at v1.0.0, 2026-12-14 — all future work lands on `develop`, releases cut to `main`).
+- **License**: custom **non-commercial source-available** (`LICENSE`, added 2026-12-14 when the repo went public): free to download/use for personal purposes; may not be used as a basis for a commercial product/service; unmodified redistribution free-of-charge OK; commercial licensing by contact. Replaced the original `MIT` declaration — `package.json` now says `SEE LICENSE IN LICENSE`.
 - Shipped: **v1.0.0** — commit `7891f35` ("chore: v1.0.0 — first main-branch delivery; develop branch for future work"), tagged `v1.0.0` on `main`; pushed to origin/main (2026-12-14). First main-branch version delivery. Prior: v0.7.0 `f38890d` + `76b2549` + `12af2d8` (base-off removal, release docs), v0.6.0 `b230767` + `a4ef5c7` (baked composite, then release), v0.5.1 `6749c1a` + `ad1bc4c`, v0.5.0 `bc0a9a9` + docs `4dee7f1`, v0.4.0 `79b3cbf` + fix `2056bfc`, v0.3.0 `88171dc` (base plates) + docs `d5945d6`, v0.2.0 `c8ef431` (hybrid tube-art) + docs `dabd9ae`, v0.1.0 `972ce80` (procedural-only).
 - Dev: `npm install` then `npm start` (Electron 45.7.0).
 - Build: `npm run dist` (electron-builder 26.18.0, `--win`) → `dist\Nixie-<version>-portable.exe` + `dist\Nixie-<version>-setup.exe` + `dist\win-unpacked\Nixie.exe`; the exe names track the `package.json` version. **v1.0.0 built** (2026-12-14): `Nixie-1.0.0-portable.exe` + `Nixie-1.0.0-setup.exe` (+ blockmap) + `win-unpacked\Nixie.exe`, smoke-tested headlessly (`shots/packaged-100-default.png`, exit 0). Old 0.1.0–0.3.0 exes deleted from `dist\` (gitignored); the `Nixie-0.7.0-portable.exe` still in `dist\` was running when the cleanup ran (file lock) — delete once closed. Unsigned: SmartScreen will prompt on first run.
@@ -73,5 +74,6 @@ Nixie — a photorealistic nixie-tube clock desktop widget for Windows (Electron
 - `C:\Users\kluster\nixie\src\index.html`, `C:\Users\kluster\nixie\src\styles.css` — canvas shell.
 - `C:\Users\kluster\nixie\scripts\make-icons.ps1`, `C:\Users\kluster\nixie\scripts\png2ico.js` — icon generation.
 - `C:\Users\kluster\nixie\scripts\shot.js` — headless screenshot/smoke harness.
+- `C:\Users\kluster\nixie\LICENSE` — custom non-commercial source-available license text.
 - `C:\Users\kluster\nixie\build\` — icon.png / icon.ico / icon256.png / tray.png (committed assets).
 - `C:\Users\kluster\nixie\dist\` — packaged .exe (gitignored).

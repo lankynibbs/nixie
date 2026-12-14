@@ -5,7 +5,7 @@
   "description": "Photorealistic nixie-tube clock desktop widget for Windows",
   "main": "src/main.js",
   "author": "lankynibbs",
-  "license": "MIT",
+  "license": "SEE LICENSE IN LICENSE",
   "scripts": {
     "start": "electron .",
     "shot": "node scripts/shot.js",

@@ -9,7 +9,7 @@ A photorealistic nixie-tube clock desktop widget for Windows. Six glass tubes (I
 - **Six tube colors** — Classic Amber, Pure White, Red, Blue, Green, Purple — with smooth color-lerp transitions.
 - **Smooth digit transitions** — a gentle cathode-swap crossfade every second.
 - **Desktop-widget behavior** — frameless, transparent, draggable by the tubes, toggleable always-on-top, opacity and size scaling.
-- **Optional base** — walnut wood or brushed metal, or floating tubes (no base).
+- **Base pedestal** — walnut wood, brushed metal, or steampunk copper; each tube seats in a matching flanged-socket connector.
 - **Soft tick / cathode-click sound** (WebAudio, toggleable, no audio assets).
 - **System tray** + **right-click menu** for every setting; **keys 1–6** switch color.
 - **Remembers** window position, size, color, and all settings between launches; optional **start with Windows**.
@@ -56,3 +56,7 @@ The app also honors `NIXIE_SHOT=<path>` and `NIXIE_SHOT_SETTINGS='{"color":"red"
 ## Tech
 
 Electron 45 · vanilla JS · Canvas 2D (no WebGL/Three.js). Main process: frameless transparent window, tray, native menu, settings persistence, startup registration, IPC. Renderer: procedural tubes, digit crossfade, color lerp, WebAudio.
+
+## License
+
+Nixie is **free to download and use** for personal, non-commercial purposes — but it may **not be used as a basis for your own commercial product** (no selling, no bundling into paid/revenue-generating products or services, no commercial internal tools). Sharing unmodified copies is fine as long as it's free. See [LICENSE](LICENSE). Commercial licensing: contact the author via [GitHub](https://github.com/lankynibbs).
