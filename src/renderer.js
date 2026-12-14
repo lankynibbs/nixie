@@ -270,12 +270,12 @@
           if (aTo > 0.01) NT.drawSprite(ctx, NS.get(id, chTo), cx, aTo * w);
         }
         NT.drawTubeFrontImage(ctx, cx, S);
-        NT.drawConnectorSprite(ctx, cx, S);
+        NT.drawConnectorSprite(ctx, cx, S, { alpha: litAlpha, col });
       } else if (imageMode) {
         // unlit slot (e.g. 12-hour leading space): procedural glass tube
         NT.drawTubeBack(ctx, cx, S, { alpha: 0, col });
         NT.drawTubeFront(ctx, cx, S, meshPattern);
-        NT.drawConnectorSprite(ctx, cx, S);
+        NT.drawConnectorSprite(ctx, cx, S, { alpha: 0, col });
       } else {
         NT.drawTubeBack(ctx, cx, S, { alpha: litAlpha, col });
 

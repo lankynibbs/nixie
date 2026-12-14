@@ -235,7 +235,7 @@ NT.socketFor = function (s) {
   return nc.get('socket') || null;
 };
 
-NT.drawConnectorSprite = function (ctx, cx, s) {
+NT.drawConnectorSprite = function (ctx, cx, s, lit) {
   // Pedestal connector wins when a base plate is active; otherwise the
   // base-off socket sprite takes the same front-layer slot.
   const conn = NT.connectorFor(s);
@@ -249,6 +249,41 @@ NT.drawConnectorSprite = function (ctx, cx, s) {
   ctx.imageSmoothingQuality = 'high';
   ctx.drawImage(img, cx - dw / 2, geo.top, dw, dh);
   ctx.restore();
+  // Base-off socket integration pass: the socket sprite is the only opaque
+  // photographic element in the frame (the tube glass is additive light), so
+  // pasted flat it reads as a sticker layered on the tube. Two canvas passes
+  // glue it into the scene — a contact shadow where the glass flare enters the
+  // mouth, and digit-glow spill on the brass so the socket picks up light from
+  // the tube it holds. Only for the socket (the pedestal connector already has
+  // its own plate contact shadow in drawTubeBack).
+  if (!conn && lit && lit.col) {
+    ctx.save();
+    // tight occlusion core pinned to the glass-to-brass seam (y~252), not a
+    // diffuse halo around the dome
+    const cs = ctx.createRadialGradient(cx, 252, 1, cx, 252, 16);
+    cs.addColorStop(0, 'rgba(0,0,0,0.5)');
+    cs.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = cs;
+    ctx.beginPath();
+    ctx.ellipse(cx, 252, 16, 4.5, 0, 0, Math.PI * 2);
+    ctx.fill();
+    // glow spill: digit light on the brass mouth — clipped inside the socket
+    // silhouette (ellipse rx 24 < socket half-width 32) so nothing bleeds into
+    // the black background (the wide ambient pool caused a halo tell)
+    const a = lit.alpha || 0;
+    if (a > 0.01) {
+      const c = lit.col;
+      ctx.globalCompositeOperation = 'lighter';
+      const sp1 = ctx.createRadialGradient(cx, 257, 2, cx, 257, 24);
+      sp1.addColorStop(0, `rgba(${c[0] | 0},${c[1] | 0},${c[2] | 0},${0.22 * a})`);
+      sp1.addColorStop(1, `rgba(${c[0] | 0},${c[1] | 0},${c[2] | 0},0)`);
+      ctx.fillStyle = sp1;
+      ctx.beginPath();
+      ctx.ellipse(cx, 257, 24, 9, 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
+  }
   return true;
 };
 
