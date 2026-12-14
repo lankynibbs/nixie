@@ -36,6 +36,14 @@ let dragOff = null;
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
+/* Base menu offers wood/metal/copper only — the Off option was removed (the
+ * floating tubes read differently from the pedestal tubes). A legacy 'off'
+ * setting saved before the removal coerces to the default plate. */
+const BASES = ['wood', 'metal', 'copper'];
+function coerceBase() {
+  if (!BASES.includes(settings.base)) settings.base = 'wood';
+}
+
 function settingsFile() {
   return path.join(app.getPath('userData'), 'settings.json');
 }
@@ -48,6 +56,7 @@ function loadSettings() {
   if (SHOT && process.env.NIXIE_SHOT_SETTINGS) {
     try { Object.assign(settings, JSON.parse(process.env.NIXIE_SHOT_SETTINGS)); } catch (_) {}
   }
+  coerceBase();
 }
 
 function flushSave() {
@@ -94,6 +103,7 @@ function resizeWindow() {
 
 function patchSettings(patch) {
   Object.assign(settings, patch);
+  coerceBase();
   scheduleSave();
   for (const k of Object.keys(patch)) applySideEffect(k);
   broadcast();
@@ -133,7 +143,6 @@ function buildMenu() {
     {
       label: 'Base',
       submenu: [
-        radio('Off — floating tubes', 'off', 'base'),
         radio('Walnut wood', 'wood', 'base'),
         radio('Brushed metal', 'metal', 'base'),
         radio('Steampunk copper', 'copper', 'base'),

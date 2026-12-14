@@ -1,7 +1,7 @@
 {
   "name": "nixie",
   "productName": "Nixie",
-  "version": "0.6.0",
+  "version": "0.7.0",
   "description": "Photorealistic nixie-tube clock desktop widget for Windows",
   "main": "src/main.js",
   "author": "lankynibbs",
