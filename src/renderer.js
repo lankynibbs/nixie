@@ -6,6 +6,7 @@
   const NT = window.NixieTubes;
   const NS = window.NixieSprites;
   const NB = window.NixieBases || null;
+  const NCL = window.NixieConnectors || null;
 
   const canvas = document.getElementById('cv');
   const ctx = canvas.getContext('2d');
@@ -20,6 +21,7 @@
   let tint = null;
   let meshPattern = null;
   let basesReady = false;
+  let connectorsReady = false;
 
   let colFrom = CC.amber.rgb.slice();
   let colTo = CC.amber.rgb.slice();
@@ -267,11 +269,13 @@
           }
           if (aTo > 0.01) NT.drawSprite(ctx, NS.get(id, chTo), cx, aTo * w);
         }
-        NT.drawTubeFrontImage(ctx, cx);
+        NT.drawTubeFrontImage(ctx, cx, S);
+        NT.drawConnectorSprite(ctx, cx, S);
       } else if (imageMode) {
         // unlit slot (e.g. 12-hour leading space): procedural glass tube
         NT.drawTubeBack(ctx, cx, S, { alpha: 0, col });
         NT.drawTubeFront(ctx, cx, S, meshPattern);
+        NT.drawConnectorSprite(ctx, cx, S);
       } else {
         NT.drawTubeBack(ctx, cx, S, { alpha: litAlpha, col });
 
@@ -290,6 +294,7 @@
         ctx.restore();
 
         NT.drawTubeFront(ctx, cx, S, meshPattern);
+        NT.drawConnectorSprite(ctx, cx, S);
       }
     }
   }
@@ -350,7 +355,7 @@
 
   let settingsReady = false;
   let spritesReady = false;
-  const maybeStart = () => { if (settingsReady && spritesReady && basesReady) requestAnimationFrame(frame); };
+  const maybeStart = () => { if (settingsReady && spritesReady && basesReady && connectorsReady) requestAnimationFrame(frame); };
 
   api.onSettings(applySettings);
   NS.load().then(() => { spritesReady = true; maybeStart(); });
@@ -367,6 +372,12 @@
     });
   } else {
     basesReady = true;
+    maybeStart();
+  }
+  if (NCL) {
+    NCL.load().then(() => { connectorsReady = true; maybeStart(); });
+  } else {
+    connectorsReady = true;
     maybeStart();
   }
 })();

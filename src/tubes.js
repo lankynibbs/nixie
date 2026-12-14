@@ -194,6 +194,37 @@ NT.envelopePath = function (cx, ty) {
   return p;
 };
 
+/* ---- photographic connector (flanged-socket sprite, one per base material) ----
+ * connectors.js loads AFTER tubes.js, so window.NixieConnectors is resolved lazily
+ * at draw time. When a connector is active it replaces the procedural socket block
+ * (drawTubeBack) and the metal collar (drawTubeFront / drawTubeFrontImage); the
+ * renderer draws the sprite in the front layer via drawConnectorSprite(). Falls back
+ * to the procedural socket/collar when base is 'off' or the sprite is missing.
+ * `top` seats the socket-head body (>60% sprite width, fy~0.08-0.12) at the tube
+ * glass-neck bottom (y~252) so the neck enters the socket and the flange lands on
+ * the pedestal's top band (y~298-311); previously top=262 left a dark ~10px gap
+ * between neck and socket that read as a floating tube. */
+NT.CONNECTOR = { w: 54, top: 245 };  // sprite draw width (logical px) + socket-head top y
+
+NT.connectorFor = function (s) {
+  const nc = (typeof window !== 'undefined' && window.NixieConnectors) || null;
+  if (!s || s.base === 'off' || !nc || !nc.ready()) return null;
+  return nc.get(s.base) || null;
+};
+
+NT.drawConnectorSprite = function (ctx, cx, s) {
+  const img = NT.connectorFor(s);
+  if (!img) return false;
+  const dw = NT.CONNECTOR.w;
+  const dh = dw * (img.height / img.width);
+  ctx.save();
+  ctx.imageSmoothingEnabled = true;
+  ctx.imageSmoothingQuality = 'high';
+  ctx.drawImage(img, cx - dw / 2, NT.CONNECTOR.top, dw, dh);
+  ctx.restore();
+  return true;
+};
+
 NT.drawTubeBack = function (ctx, cx, s, lit, image) {
   const ty = NT.PAD_Y;
   const env = NT.envelopePath(cx, ty);
@@ -224,24 +255,26 @@ NT.drawTubeBack = function (ctx, cx, s, lit, image) {
     ctx.fill();
   }
 
-  // socket
-  const sock = ctx.createLinearGradient(cx - 26, 0, cx + 26, 0);
-  sock.addColorStop(0, '#241f1b');
-  sock.addColorStop(0.5, '#15110e');
-  sock.addColorStop(1, '#0c0a08');
-  ctx.fillStyle = sock;
-  ctx.beginPath();
-  ctx.roundRect(cx - 26, ty + 242, 52, 32, 6);
-  ctx.fill();
-  ctx.strokeStyle = 'rgba(255,255,255,0.08)';
-  ctx.lineWidth = 1;
-  ctx.stroke();
-  // socket ring highlight
-  ctx.strokeStyle = 'rgba(255,255,255,0.05)';
-  ctx.beginPath();
-  ctx.moveTo(cx - 24, ty + 248);
-  ctx.lineTo(cx + 24, ty + 248);
-  ctx.stroke();
+  // socket block — skipped when a photographic connector is drawn in the front layer
+  if (!NT.connectorFor(s)) {
+    const sock = ctx.createLinearGradient(cx - 26, 0, cx + 26, 0);
+    sock.addColorStop(0, '#241f1b');
+    sock.addColorStop(0.5, '#15110e');
+    sock.addColorStop(1, '#0c0a08');
+    ctx.fillStyle = sock;
+    ctx.beginPath();
+    ctx.roundRect(cx - 26, ty + 242, 52, 32, 6);
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(255,255,255,0.08)';
+    ctx.lineWidth = 1;
+    ctx.stroke();
+    // socket ring highlight
+    ctx.strokeStyle = 'rgba(255,255,255,0.05)';
+    ctx.beginPath();
+    ctx.moveTo(cx - 24, ty + 248);
+    ctx.lineTo(cx + 24, ty + 248);
+    ctx.stroke();
+  }
 
   if (s.base === 'off') {
     // pins visible when floating
@@ -360,15 +393,17 @@ NT.drawTubeFront = function (ctx, cx, s, meshPattern) {
 
   ctx.restore();
 
-  // metal collar under envelope
-  const col = ctx.createLinearGradient(cx - 21, 0, cx + 21, 0);
-  col.addColorStop(0, '#3c4046');
-  col.addColorStop(0.5, '#787f88');
-  col.addColorStop(1, '#33373d');
-  ctx.fillStyle = col;
-  ctx.beginPath();
-  ctx.roundRect(cx - 21, ty + 234, 42, 12, 3);
-  ctx.fill();
+  // metal collar under envelope — skipped when a photographic connector is drawn
+  if (!NT.connectorFor(s)) {
+    const col = ctx.createLinearGradient(cx - 21, 0, cx + 21, 0);
+    col.addColorStop(0, '#3c4046');
+    col.addColorStop(0.5, '#787f88');
+    col.addColorStop(1, '#33373d');
+    ctx.fillStyle = col;
+    ctx.beginPath();
+    ctx.roundRect(cx - 21, ty + 234, 42, 12, 3);
+    ctx.fill();
+  }
 };
 
 NT.buildMeshPattern = function (ctx) {
@@ -570,8 +605,10 @@ NT.drawSpriteBloom = function (ctx, cx, col, alpha) {
   ctx.restore();
 };
 
-/* Front layer for image mode: just the metal collar (sprite owns the glass). */
-NT.drawTubeFrontImage = function (ctx, cx) {
+/* Front layer for image mode: just the metal collar (sprite owns the glass).
+ * Skipped when a photographic connector is active — the connector replaces it. */
+NT.drawTubeFrontImage = function (ctx, cx, s) {
+  if (NT.connectorFor(s)) return;
   const ty = NT.PAD_Y;
   const col = ctx.createLinearGradient(cx - 21, 0, cx + 21, 0);
   col.addColorStop(0, '#3c4046');
