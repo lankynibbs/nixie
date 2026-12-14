@@ -1,0 +1,269 @@
+'use strict';
+/* Nixie renderer: time -> tube states, smooth transitions, input, sound. */
+(() => {
+  const api = window.nixie;
+  const CC = window.NIXIE_COLORS;
+  const NT = window.NixieTubes;
+
+  const canvas = document.getElementById('cv');
+  const ctx = canvas.getContext('2d');
+
+  const COL_DUR = 380;   // color lerp ms
+  const DIG_DUR = 340;   // digit crossfade ms
+
+  let S = null;
+  let layout = null;
+  let slots = [];        // [{k:'t'|'c', x, char, trans}]
+  let masks = null;
+  let tint = null;
+  let meshPattern = null;
+
+  let colFrom = CC.amber.rgb.slice();
+  let colTo = CC.amber.rgb.slice();
+  let colT0 = -1;
+
+  let lastSec = -1;
+  let dragging = false;
+
+  /* ---- time ---- */
+  function timeChars(now) {
+    let h = now.getHours();
+    const m = now.getMinutes();
+    const sec = now.getSeconds();
+    if (!S.hour24) h = ((h + 11) % 12) + 1;
+    const mm = String(m).padStart(2, '0');
+    const ss = String(sec).padStart(2, '0');
+    let hh = String(h).padStart(2, '0');
+    if (!S.leadingZero && h < 10) hh = ' ' + String(h);
+    return [hh[0], hh[1], mm[0], mm[1], ss[0], ss[1]];
+  }
+
+  /* ---- layout / slots ---- */
+  function buildSlots() {
+    const ks = S.seconds ? ['t', 't', 'c', 't', 't', 'c', 't', 't'] : ['t', 't', 'c', 't', 't'];
+    let x = NT.PAD_X;
+    slots = [];
+    for (const k of ks) {
+      slots.push({ k, x, char: k === 't' ? '0' : 'c', trans: null });
+      x += k === 't' ? NT.PITCH : NT.COLON_W;
+    }
+    layout = { w: x, h: NT.H };
+    // seed with current time (no transition on rebuild)
+    const chars = timeChars(new Date());
+    let ti = 0;
+    for (const sl of slots) if (sl.k === 't') sl.char = chars[ti++];
+  }
+
+  function updateDigits(now) {
+    const chars = timeChars(new Date());
+    let ti = 0;
+    for (const sl of slots) {
+      if (sl.k !== 't') continue;
+      const c = chars[ti++];
+      if (c !== sl.char) {
+        sl.trans = { from: sl.char, to: c, t0: now, dur: DIG_DUR };
+        sl.char = c;
+      }
+    }
+  }
+
+  /* ---- sound (WebAudio, no assets) ---- */
+  let ac = null;
+  let noiseBuf = null;
+
+  function ensureAudio() {
+    if (!ac) {
+      try {
+        ac = new (window.AudioContext || window.webkitAudioContext)();
+        const len = Math.floor(ac.sampleRate * 0.06);
+        noiseBuf = ac.createBuffer(1, len, ac.sampleRate);
+        const d = noiseBuf.getChannelData(0);
+        for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+      } catch (_) { return; }
+    }
+    if (ac.state === 'suspended') ac.resume();
+  }
+
+  function burst(t0, dur, freq, q, gain) {
+    const src = ac.createBufferSource();
+    src.buffer = noiseBuf;
+    const bp = ac.createBiquadFilter();
+    bp.type = 'bandpass';
+    bp.frequency.value = freq;
+    bp.Q.value = q;
+    const g = ac.createGain();
+    g.gain.setValueAtTime(gain, t0);
+    g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+    src.connect(bp);
+    bp.connect(g);
+    g.connect(ac.destination);
+    src.start(t0);
+    src.stop(t0 + dur + 0.02);
+  }
+
+  function playTick() {
+    if (!ac || ac.state !== 'running') return;
+    burst(ac.currentTime, 0.03, 2400, 6, 0.09);
+  }
+
+  function playClick() {
+    if (!ac || ac.state !== 'running') return;
+    const t = ac.currentTime;
+    burst(t, 0.018, 3200, 9, 0.15);
+    burst(t + 0.055, 0.014, 2600, 9, 0.09);
+  }
+
+  /* ---- settings ---- */
+  function applySettings(s) {
+    const prev = S;
+    if (prev && prev.color !== s.color) {
+      colFrom = colNow();
+      colTo = CC[s.color].rgb.slice();
+      colT0 = performance.now();
+    } else if (!prev) {
+      colTo = CC[s.color].rgb.slice();
+    }
+    S = s;
+    const secsChanged = !prev || prev.seconds !== s.seconds;
+    if (secsChanged) buildSlots();
+    if (layout) api.setLayout(layout);
+  }
+
+  function colNow() {
+    if (colT0 < 0) return colTo.slice();
+    const t = Math.min(1, (performance.now() - colT0) / COL_DUR);
+    const e = t * t * (3 - 2 * t);
+    return [0, 1, 2].map((i) => colFrom[i] + (colTo[i] - colFrom[i]) * e);
+  }
+
+  /* ---- draw ---- */
+  function draw(now) {
+    const cssW = window.innerWidth;
+    const cssH = window.innerHeight;
+    const dpr = window.devicePixelRatio || 1;
+    const bw = Math.max(1, Math.round(cssW * dpr));
+    const bh = Math.max(1, Math.round(cssH * dpr));
+    if (canvas.width !== bw || canvas.height !== bh) {
+      canvas.width = bw;
+      canvas.height = bh;
+    }
+    const k = cssW / layout.w;
+    ctx.setTransform(dpr * k, 0, 0, dpr * k, 0, 0);
+    ctx.clearRect(0, 0, layout.w + 2, layout.h + 2);
+
+    const col = colNow();
+    const white = col.map((v) => v + (255 - v) * 0.62);
+
+    NT.drawPanel(ctx, layout.w, layout.h, S);
+    NT.drawBase(ctx, layout.w, S);
+
+    const secPhase = (now / 1000) % 1;
+    const pulse = 0.55 + 0.45 * (0.5 + 0.5 * Math.sin(secPhase * Math.PI * 2 - Math.PI / 2));
+
+    for (const sl of slots) {
+      if (sl.k === 'c') {
+        NT.drawColon(ctx, sl.x + NT.COLON_W / 2, col, pulse);
+        continue;
+      }
+
+      const cx = sl.x + NT.PITCH / 2;
+      const ty = NT.PAD_Y;
+      const env = NT.envelopePath(cx, ty);
+
+      let aFrom = 0;
+      let aTo = 0;
+      let chFrom = sl.char;
+      let chTo = sl.char;
+      if (sl.trans) {
+        const t = Math.min(1, (now - sl.trans.t0) / sl.trans.dur);
+        const e = t * t * (3 - 2 * t);
+        const flick = t < 0.45 ? 0.55 + 0.45 * Math.pow(Math.sin(t * 31), 2) : 1;
+        aFrom = 1 - e;
+        aTo = e * flick;
+        chFrom = sl.trans.from;
+        chTo = sl.trans.to;
+        if (t >= 1) sl.trans = null;
+      } else if (sl.char !== ' ') {
+        aTo = 1;
+      }
+
+      NT.drawTubeBack(ctx, cx, S, { alpha: Math.max(aTo, aFrom), col });
+
+      ctx.save();
+      ctx.clip(env);
+      const dx = cx - NT.DIGIT_W / 2;
+      const dy = NT.DIGIT_TOP;
+      if (aFrom > 0.01) {
+        NT.drawDigitGhost(ctx, masks, chFrom, dx, dy, aFrom * 0.75);
+        NT.drawDigitGlow(ctx, tint, masks, chFrom, dx, dy, aFrom, col, white);
+      }
+      if (aTo > 0.01) {
+        NT.drawDigitGhost(ctx, masks, chTo, dx, dy, aTo * 0.75);
+        NT.drawDigitGlow(ctx, tint, masks, chTo, dx, dy, aTo, col, white);
+      }
+      ctx.restore();
+
+      NT.drawTubeFront(ctx, cx, S, meshPattern);
+    }
+  }
+
+  function frame(now) {
+    if (S && layout) {
+      updateDigits(now);
+      const sec = new Date().getSeconds();
+      if (lastSec !== -1 && sec !== lastSec && S.sound !== 'none') {
+        if (S.sound === 'tick') playTick();
+        else playClick();
+      }
+      lastSec = sec;
+      draw(now);
+    }
+    requestAnimationFrame(frame);
+  }
+
+  /* ---- input ---- */
+  canvas.addEventListener('contextmenu', (e) => {
+    e.preventDefault();
+    api.popupMenu();
+  });
+
+  canvas.addEventListener('pointerdown', (e) => {
+    ensureAudio();
+    if (e.button === 0) {
+      dragging = true;
+      canvas.setPointerCapture(e.pointerId);
+      api.dragStart(e.screenX, e.screenY);
+    }
+  });
+
+  canvas.addEventListener('pointermove', (e) => {
+    if (dragging) api.dragMove(e.screenX, e.screenY);
+  });
+
+  canvas.addEventListener('pointerup', () => {
+    if (dragging) {
+      dragging = false;
+      api.dragEnd();
+    }
+  });
+
+  window.addEventListener('keydown', (e) => {
+    if (e.key >= '1' && e.key <= '6') {
+      ensureAudio();
+      const keys = Object.keys(CC);
+      const id = keys[+e.key - 1];
+      if (id && S && S.color !== id) api.setSettings({ color: id });
+    }
+  });
+
+  /* ---- boot ---- */
+  masks = NT.buildMasks();
+  tint = NT.makeTinter();
+  meshPattern = NT.buildMeshPattern(ctx);
+
+  api.onSettings(applySettings);
+  api.getSettings().then((s) => {
+    applySettings(s);
+    requestAnimationFrame(frame);
+  });
+})();
