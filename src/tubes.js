@@ -199,7 +199,7 @@ NT.envelopePath = function (cx, ty) {
  * at draw time. When a connector is active it replaces the procedural socket block
  * (drawTubeBack) and the metal collar (drawTubeFront / drawTubeFrontImage); the
  * renderer draws the sprite in the front layer via drawConnectorSprite(). Falls back
- * to the procedural socket/collar when base is 'off' or the sprite is missing.
+ * to the procedural socket/collar when base is 'off', tube art is 'procedural', or the sprite is missing.
  * `top` seats the socket-head body (>60% sprite width, fy~0.08-0.12) at the tube
  * glass-neck bottom (y~252) so the neck enters the socket and the flange lands on
  * the pedestal's top band (y~298-311); previously top=262 left a dark ~10px gap
@@ -208,7 +208,9 @@ NT.CONNECTOR = { w: 54, top: 245 };  // sprite draw width (logical px) + socket-
 
 NT.connectorFor = function (s) {
   const nc = (typeof window !== 'undefined' && window.NixieConnectors) || null;
-  if (!s || s.base === 'off' || !nc || !nc.ready()) return null;
+  // The connector follows the photographic pedestal: image mode + a base plate only.
+  // Procedural tube art stays fully procedural — NT.drawBase slab + drawn socket/collar.
+  if (!s || s.base === 'off' || s.tubeArt === 'procedural' || !nc || !nc.ready()) return null;
   return nc.get(s.base) || null;
 };
 
