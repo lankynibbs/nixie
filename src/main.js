@@ -136,6 +136,7 @@ function buildMenu() {
         radio('Off — floating tubes', 'off', 'base'),
         radio('Walnut wood', 'wood', 'base'),
         radio('Brushed metal', 'metal', 'base'),
+        radio('Steampunk copper', 'copper', 'base'),
       ],
     },
     {

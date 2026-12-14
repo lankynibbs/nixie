@@ -409,13 +409,17 @@ NT.drawBase = function (ctx, W, s) {
   ctx.roundRect(x, y, w, h, r);
   const g = ctx.createLinearGradient(0, y, 0, y + h);
   if (s.base === 'wood') {
-    g.addColorStop(0, '#6b4a2e');
-    g.addColorStop(0.35, '#54371e');
-    g.addColorStop(1, '#33200f');
+    g.addColorStop(0, '#6b4226');
+    g.addColorStop(0.5, '#4a2c17');
+    g.addColorStop(1, '#2c1a0e');
+  } else if (s.base === 'copper') {
+    g.addColorStop(0, '#c88543');
+    g.addColorStop(0.5, '#a0632e');
+    g.addColorStop(1, '#6e3f1c');
   } else {
-    g.addColorStop(0, '#878c93');
-    g.addColorStop(0.4, '#5b6067');
-    g.addColorStop(1, '#31353b');
+    g.addColorStop(0, '#8b9096');
+    g.addColorStop(0.5, '#5d6268');
+    g.addColorStop(1, '#33373c');
   }
   ctx.fillStyle = g;
   ctx.fill();

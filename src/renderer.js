@@ -5,6 +5,7 @@
   const CC = window.NIXIE_COLORS;
   const NT = window.NixieTubes;
   const NS = window.NixieSprites;
+  const NB = window.NixieBases || null;
 
   const canvas = document.getElementById('cv');
   const ctx = canvas.getContext('2d');
@@ -18,6 +19,7 @@
   let masks = null;
   let tint = null;
   let meshPattern = null;
+  let basesReady = false;
 
   let colFrom = CC.amber.rgb.slice();
   let colTo = CC.amber.rgb.slice();
@@ -41,6 +43,47 @@
     return [hh[0], hh[1], mm[0], mm[1], ss[0], ss[1]];
   }
 
+  /* ---- base plates: sprite pedestal (photographic) or procedural slab ----
+   * Base art follows the tube-art toggle ("same pipeline as the tubes"):
+   * photographic -> pre-matted plate sprite drawn as a plinth under the tubes;
+   * procedural -> the gradient slab in tubes.js; base:'off' -> nothing.
+   * Layout height grows to seat the pedestal (plate top at NT.PLATE_TOP). */
+  function baseSpriteFor(s) {
+    if (!s || s.base === 'off' || s.tubeArt === 'procedural') return null;
+    if (!NB || !NB.ready()) return null;
+    return NB.get(s.base) || null;
+  }
+  function pedestalHeight(W, spr) {
+    return (W - 32) * (spr.height / spr.width);
+  }
+  function computeLayoutH() {
+    if (!layout) return NT.H;
+    if (!S || S.base === 'off') return NT.H;
+    const spr = baseSpriteFor(S);
+    if (!spr) return NT.H;
+    return Math.round(NT.PLATE_TOP + pedestalHeight(layout.w, spr) + NT.MARGIN);
+  }
+  function drawBaseLayer(ctx, W, s) {
+    if (!s || s.base === 'off') return;
+    const spr = baseSpriteFor(s);
+    if (!spr) { NT.drawBase(ctx, W, s); return; }
+    const baseW = W - 32;
+    const pedH = pedestalHeight(W, spr);
+    const top = NT.PLATE_TOP;
+    /* ground shadow so the plinth reads as seated on the panel */
+    ctx.save();
+    ctx.beginPath();
+    ctx.ellipse(W / 2, top + pedH + 4, baseW * 0.46, 7, 0, 0, Math.PI * 2);
+    ctx.fillStyle = 'rgba(0,0,0,0.42)';
+    ctx.filter = 'blur(5px)';
+    ctx.fill();
+    ctx.restore();
+    /* the plate sprite: opaque material, transparent rounded top corners */
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = 'high';
+    ctx.drawImage(spr, 16, top, baseW, pedH);
+  }
+
   /* ---- layout / slots ---- */
   function buildSlots() {
     const ks = S.seconds ? ['t', 't', 'c', 't', 't', 'c', 't', 't'] : ['t', 't', 'c', 't', 't'];
@@ -53,6 +96,7 @@
     // symmetric right padding so the last tube's glass rim + bloom are not
     // hard-clipped at the window edge (mirrors the PAD_X leading margin)
     layout = { w: x + NT.PAD_X, h: NT.H };
+    layout.h = computeLayoutH();
     // seed with current time (no transition on rebuild)
     const chars = timeChars(new Date());
     let ti = 0;
@@ -133,8 +177,13 @@
     }
     S = s;
     const secsChanged = !prev || prev.seconds !== s.seconds;
-    if (secsChanged) buildSlots();
-    if (layout) api.setLayout(layout);
+    if (secsChanged || !layout) {
+      buildSlots();
+    } else {
+      /* base / art-style change: re-seat the layout height */
+      layout.h = computeLayoutH();
+    }
+    if (layout && basesReady) api.setLayout(layout);
   }
 
   function colNow() {
@@ -169,7 +218,7 @@
     const white = col.map((v) => v + (255 - v) * 0.62);
 
     NT.drawPanel(ctx, layout.w, layout.h, S);
-    NT.drawBase(ctx, layout.w, S);
+    drawBaseLayer(ctx, layout.w, S);
 
     const secPhase = (now / 1000) % 1;
     const pulse = 0.55 + 0.45 * (0.5 + 0.5 * Math.sin(secPhase * Math.PI * 2 - Math.PI / 2));
@@ -301,7 +350,7 @@
 
   let settingsReady = false;
   let spritesReady = false;
-  const maybeStart = () => { if (settingsReady && spritesReady) requestAnimationFrame(frame); };
+  const maybeStart = () => { if (settingsReady && spritesReady && basesReady) requestAnimationFrame(frame); };
 
   api.onSettings(applySettings);
   NS.load().then(() => { spritesReady = true; maybeStart(); });
@@ -310,4 +359,14 @@
     settingsReady = true;
     maybeStart();
   });
+  if (NB) {
+    NB.load().then(() => {
+      basesReady = true;
+      if (layout) { layout.h = computeLayoutH(); api.setLayout(layout); }
+      maybeStart();
+    });
+  } else {
+    basesReady = true;
+    maybeStart();
+  }
 })();
