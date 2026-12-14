@@ -59,4 +59,4 @@ Electron 45 · vanilla JS · Canvas 2D (no WebGL/Three.js). Main process: framel
 
 ## License
 
-Nixie is **free to download and use** for personal, non-commercial purposes — but it may **not be used as a basis for your own commercial product** (no selling, no bundling into paid/revenue-generating products or services, no commercial internal tools). Sharing unmodified copies is fine as long as it's free. See [LICENSE](LICENSE). Commercial licensing: contact the author via [GitHub](https://github.com/lankynibbs).
+Nixie is licensed under the **PolyForm Noncommercial License 1.0.0**: free to download and use for personal, hobby, study, and other noncommercial purposes — but it may **not be used as a basis for your own commercial product** or service. Sharing copies is fine as long as it's free and the license travels with them. See [LICENSE](LICENSE) · [polyformproject.org](https://polyformproject.org/licenses/noncommercial/1.0.0) · commercial licensing: contact the author via [GitHub](https://github.com/lankynibbs).
