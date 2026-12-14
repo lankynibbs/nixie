@@ -6,7 +6,7 @@ Nixie — a photorealistic nixie-tube clock desktop widget for Windows (Electron
 - Repo: `C:\Users\kluster\nixie` (remote: https://github.com/lankynibbs/nixie, private).
 - Shipped: **v0.6.0** — commit `b230767` ("feat: base-off baked tube+socket composite (photographic, one sprite)") on `main`; pushed to origin/main (2026-12-14). Prior: v0.5.1 `6749c1a` + `ad1bc4c`, v0.5.0 `bc0a9a9` + docs `4dee7f1`, v0.4.0 `79b3cbf` + fix `2056bfc`, v0.3.0 `88171dc` (base plates) + docs `d5945d6`, v0.2.0 `c8ef431` (hybrid tube-art) + docs `dabd9ae`, v0.1.0 `972ce80` (procedural-only).
 - Dev: `npm install` then `npm start` (Electron 45.7.0).
-- Build: `npm run dist` (electron-builder 26.18.0, `--win`) → `dist\Nixie-0.4.0-portable.exe` + `dist\Nixie-0.4.0-setup.exe` + `dist\win-unpacked\Nixie.exe`. **Rebuild pending** — the exes currently in `dist\` are v0.3.0 (pre-connectors, pre-socket, pre-baked-composite); re-run `npm run dist` to ship v0.6.0.
+- Build: `npm run dist` (electron-builder 26.18.0, `--win`) → `dist\Nixie-<version>-portable.exe` + `dist\Nixie-<version>-setup.exe` + `dist\win-unpacked\Nixie.exe`; the exe names track the `package.json` version, now **0.6.0** (the v0.6.0 feat `b230767` missed the version bump — corrected in the release commit). **Rebuild pending** — `dist\` holds 0.1.0–0.3.0 builds (pre-connectors, pre-socket, pre-baked-composite); re-run `npm run dist` to produce `Nixie-0.6.0-*.exe`.
 - Headless capture: `npm run shot` → `shots\shot.png`. The app honors `NIXIE_SHOT=<path>` + `NIXIE_SHOT_SETTINGS='<json>'` (capture-and-exit), used to smoke-test the packaged exe: `NIXIE_SHOT=... ./dist/win-unpacked/Nixie.exe`.
 - Icons regenerate via `powershell -File scripts\make-icons.ps1` then `node scripts\png2ico.js` → `build\`.
 
@@ -60,7 +60,7 @@ Nixie — a photorealistic nixie-tube clock desktop widget for Windows (Electron
 
 ## Next steps
 1. User runs `npm start` (or the portable exe) and confirms live behavior — drag, menu, **Base** toggle (Off/Wood/Metal/Copper; Off now shows the baked tube+socket composite), Tube art toggle, color keys 1–6, persistence, sound, startup toggle. Headless capture can't prove interactive behavior; this needs the user's run.
-2. Optional polish: regenerate/replace digit sprites at higher resolution, or build per-color sprite sheets if the monochrome tint ever looks too flat for a given palette.
+2. Optional polish: regenerate/replace digit sprites at higher resolution, or build per-color sprite sheets if the monochrome tint ever looks too flat for a given palette. Macro tube-realism passes (only if the baked composite reads too clean at 3×): junction contact-shadow AO where the glass neck meets the brass collar, and a physical cathode-plate silhouette behind the digit for depth.
 3. Optional: add a code-signing cert if the .exe should avoid the SmartScreen prompt.
 4. Rebuild the packaged exes for v0.6.0 (`npm run dist`) — the baked tube+socket composite + connectors are committed but `dist\` still holds the v0.3.0 build.
 
