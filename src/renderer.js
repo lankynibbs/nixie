@@ -4,6 +4,7 @@
   const api = window.nixie;
   const CC = window.NIXIE_COLORS;
   const NT = window.NixieTubes;
+  const NS = window.NixieSprites;
 
   const canvas = document.getElementById('cv');
   const ctx = canvas.getContext('2d');
@@ -21,6 +22,8 @@
   let colFrom = CC.amber.rgb.slice();
   let colTo = CC.amber.rgb.slice();
   let colT0 = -1;
+  let colIdFrom = 'amber';
+  let colIdTo = 'amber';
 
   let lastSec = -1;
   let dragging = false;
@@ -47,7 +50,9 @@
       slots.push({ k, x, char: k === 't' ? '0' : 'c', trans: null });
       x += k === 't' ? NT.PITCH : NT.COLON_W;
     }
-    layout = { w: x, h: NT.H };
+    // symmetric right padding so the last tube's glass rim + bloom are not
+    // hard-clipped at the window edge (mirrors the PAD_X leading margin)
+    layout = { w: x + NT.PAD_X, h: NT.H };
     // seed with current time (no transition on rebuild)
     const chars = timeChars(new Date());
     let ti = 0;
@@ -119,9 +124,12 @@
     if (prev && prev.color !== s.color) {
       colFrom = colNow();
       colTo = CC[s.color].rgb.slice();
+      colIdFrom = prev.color;
+      colIdTo = s.color;
       colT0 = performance.now();
     } else if (!prev) {
       colTo = CC[s.color].rgb.slice();
+      colIdFrom = colIdTo = s.color;
     }
     S = s;
     const secsChanged = !prev || prev.seconds !== s.seconds;
@@ -134,6 +142,12 @@
     const t = Math.min(1, (performance.now() - colT0) / COL_DUR);
     const e = t * t * (3 - 2 * t);
     return [0, 1, 2].map((i) => colFrom[i] + (colTo[i] - colFrom[i]) * e);
+  }
+
+  function colEaseNow() {
+    if (colT0 < 0) return 1;
+    const t = Math.min(1, (performance.now() - colT0) / COL_DUR);
+    return t * t * (3 - 2 * t);
   }
 
   /* ---- draw ---- */
@@ -187,23 +201,47 @@
         aTo = 1;
       }
 
-      NT.drawTubeBack(ctx, cx, S, { alpha: Math.max(aTo, aFrom), col });
+      const imageMode = NS.ready() && S.tubeArt !== 'procedural';
+      const litAlpha = Math.max(aTo, aFrom);
 
-      ctx.save();
-      ctx.clip(env);
-      const dx = cx - NT.DIGIT_W / 2;
-      const dy = NT.DIGIT_TOP;
-      if (aFrom > 0.01) {
-        NT.drawDigitGhost(ctx, masks, chFrom, dx, dy, aFrom * 0.75);
-        NT.drawDigitGlow(ctx, tint, masks, chFrom, dx, dy, aFrom, col, white);
-      }
-      if (aTo > 0.01) {
-        NT.drawDigitGhost(ctx, masks, chTo, dx, dy, aTo * 0.75);
-        NT.drawDigitGlow(ctx, tint, masks, chTo, dx, dy, aTo, col, white);
-      }
-      ctx.restore();
+      if (imageMode && litAlpha > 0.01) {
+        // hybrid: image tube + procedural glow
+        NT.drawTubeBack(ctx, cx, S, { alpha: litAlpha, col }, true);
+        NT.drawSpriteBloom(ctx, cx, col, litAlpha);
+        const ce = colEaseNow();
+        const ids = (ce < 1 && colIdFrom !== colIdTo)
+          ? [[colIdFrom, 1 - ce], [colIdTo, ce]]
+          : [[S.color, 1]];
+        for (const [id, w] of ids) {
+          if (aFrom > 0.01 && chFrom !== ' ') {
+            NT.drawSprite(ctx, NS.get(id, chFrom), cx, aFrom * w);
+          }
+          if (aTo > 0.01) NT.drawSprite(ctx, NS.get(id, chTo), cx, aTo * w);
+        }
+        NT.drawTubeFrontImage(ctx, cx);
+      } else if (imageMode) {
+        // unlit slot (e.g. 12-hour leading space): procedural glass tube
+        NT.drawTubeBack(ctx, cx, S, { alpha: 0, col });
+        NT.drawTubeFront(ctx, cx, S, meshPattern);
+      } else {
+        NT.drawTubeBack(ctx, cx, S, { alpha: litAlpha, col });
 
-      NT.drawTubeFront(ctx, cx, S, meshPattern);
+        ctx.save();
+        ctx.clip(env);
+        const dx = cx - NT.DIGIT_W / 2;
+        const dy = NT.DIGIT_TOP;
+        if (aFrom > 0.01) {
+          NT.drawDigitGhost(ctx, masks, chFrom, dx, dy, aFrom * 0.75);
+          NT.drawDigitGlow(ctx, tint, masks, chFrom, dx, dy, aFrom, col, white);
+        }
+        if (aTo > 0.01) {
+          NT.drawDigitGhost(ctx, masks, chTo, dx, dy, aTo * 0.75);
+          NT.drawDigitGlow(ctx, tint, masks, chTo, dx, dy, aTo, col, white);
+        }
+        ctx.restore();
+
+        NT.drawTubeFront(ctx, cx, S, meshPattern);
+      }
     }
   }
 
@@ -261,9 +299,15 @@
   tint = NT.makeTinter();
   meshPattern = NT.buildMeshPattern(ctx);
 
+  let settingsReady = false;
+  let spritesReady = false;
+  const maybeStart = () => { if (settingsReady && spritesReady) requestAnimationFrame(frame); };
+
   api.onSettings(applySettings);
+  NS.load().then(() => { spritesReady = true; maybeStart(); });
   api.getSettings().then((s) => {
     applySettings(s);
-    requestAnimationFrame(frame);
+    settingsReady = true;
+    maybeStart();
   });
 })();

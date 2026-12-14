@@ -12,6 +12,7 @@ const DEFAULTS = {
   seconds: true,
   hour24: true,
   leadingZero: true,
+  tubeArt: 'image',
   alwaysOnTop: true,
   opacity: 1,
   scale: 1,
@@ -135,6 +136,13 @@ function buildMenu() {
         radio('Off — floating tubes', 'off', 'base'),
         radio('Walnut wood', 'wood', 'base'),
         radio('Brushed metal', 'metal', 'base'),
+      ],
+    },
+    {
+      label: 'Tube art',
+      submenu: [
+        radio('Photographic tubes', 'image', 'tubeArt'),
+        radio('Procedural tubes', 'procedural', 'tubeArt'),
       ],
     },
     {

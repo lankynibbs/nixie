@@ -194,7 +194,7 @@ NT.envelopePath = function (cx, ty) {
   return p;
 };
 
-NT.drawTubeBack = function (ctx, cx, s, lit) {
+NT.drawTubeBack = function (ctx, cx, s, lit, image) {
   const ty = NT.PAD_Y;
   const env = NT.envelopePath(cx, ty);
 
@@ -254,13 +254,15 @@ NT.drawTubeBack = function (ctx, cx, s, lit) {
     }
   }
 
-  // envelope glass fill
-  const g = ctx.createLinearGradient(0, ty, 0, ty + 236);
-  g.addColorStop(0, 'rgba(190,215,255,0.055)');
-  g.addColorStop(0.45, 'rgba(160,190,230,0.016)');
-  g.addColorStop(1, 'rgba(190,215,255,0.05)');
-  ctx.fillStyle = g;
-  ctx.fill(env);
+  // envelope glass fill (skipped in image-tube mode — the sprite brings its own glass)
+  if (!image) {
+    const g = ctx.createLinearGradient(0, ty, 0, ty + 236);
+    g.addColorStop(0, 'rgba(190,215,255,0.055)');
+    g.addColorStop(0.45, 'rgba(160,190,230,0.016)');
+    g.addColorStop(1, 'rgba(190,215,255,0.05)');
+    ctx.fillStyle = g;
+    ctx.fill(env);
+  }
 
   // ambient gas glow when lit
   if (lit.alpha > 0.02) {
@@ -530,6 +532,51 @@ NT.drawColon = function (ctx, x, col, pulse) {
     ctx.fill();
     ctx.restore();
   }
+};
+
+/* ---- image-tube mode (hybrid: sprite tubes + procedural glow) ---- */
+NT.SPRITE_H = 234;   // sprite tube draw height, logical px
+
+NT.drawSprite = function (ctx, sprite, cx, alpha) {
+  if (!sprite || alpha <= 0.004) return;
+  const h = NT.SPRITE_H;
+  const w = (h * sprite.width) / sprite.height;
+  ctx.save();
+  ctx.globalCompositeOperation = 'lighter';
+  ctx.globalAlpha = alpha;
+  ctx.drawImage(sprite, cx - w / 2, NT.PAD_Y + 2, w, h);
+  ctx.restore();
+};
+
+/* Procedural bloom behind an image tube — the glow half of the hybrid. */
+NT.drawSpriteBloom = function (ctx, cx, col, alpha) {
+  if (alpha <= 0.01) return;
+  const cy = NT.DIGIT_TOP + NT.DIGIT_H / 2;
+  const a = 0.14 * alpha;
+  ctx.save();
+  ctx.globalCompositeOperation = 'lighter';
+  const g = ctx.createRadialGradient(cx, cy, 6, cx, cy, 96);
+  g.addColorStop(0, `rgba(${col[0] | 0},${col[1] | 0},${col[2] | 0},${a})`);
+  g.addColorStop(0.55, `rgba(${col[0] | 0},${col[1] | 0},${col[2] | 0},${a * 0.4})`);
+  g.addColorStop(1, 'rgba(0,0,0,0)');
+  ctx.fillStyle = g;
+  ctx.beginPath();
+  ctx.arc(cx, cy, 96, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
+};
+
+/* Front layer for image mode: just the metal collar (sprite owns the glass). */
+NT.drawTubeFrontImage = function (ctx, cx) {
+  const ty = NT.PAD_Y;
+  const col = ctx.createLinearGradient(cx - 21, 0, cx + 21, 0);
+  col.addColorStop(0, '#3c4046');
+  col.addColorStop(0.5, '#787f88');
+  col.addColorStop(1, '#33373d');
+  ctx.fillStyle = col;
+  ctx.beginPath();
+  ctx.roundRect(cx - 21, ty + 234, 42, 12, 3);
+  ctx.fill();
 };
 
 if (typeof window !== 'undefined') window.NixieTubes = NT;
