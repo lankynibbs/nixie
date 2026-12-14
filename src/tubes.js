@@ -213,11 +213,12 @@ NT.envelopePath = function (cx, ty) {
  * missing or tube art is 'procedural'. */
 NT.CONNECTOR = { w: 54, top: 245 };  // sprite draw width (logical px) + socket-head top y
 
-/* base-off socket: 718x1048 source (1.46:1) → ~54x79 logical at w=54. top=248
- * seats the mouth rim at the glass-neck bottom (~252); spans 248-327, so pin
- * tips land where the procedural pins ended (~316) with ~49px of air above the
- * window bottom (NT.H=376). */
-NT.SOCKET = { w: 54, top: 248 };
+/* base-off socket: 754x1148 source (1.52:1) → ~64x97 logical at w=64. top=248
+ * A/B test (w60 vs w64, 3x): w=64 reads seated — mouth ring ~44 logical ≥ glass
+ * 42 at the seam, dome absorbs the flare bump, no floating gap; w=60 perched.
+ * Spans 248-345, pin tips ~339 with ~37px of air above the window bottom
+ * (NT.H=376). */
+NT.SOCKET = { w: 64, top: 248 };
 
 NT.connectorFor = function (s) {
   const nc = (typeof window !== 'undefined' && window.NixieConnectors) || null;
