@@ -4,6 +4,7 @@ Nixie — a photorealistic nixie-tube clock desktop widget for Windows (Electron
 
 ## Run
 - Repo: `C:\Users\kluster\nixie` (remote: https://github.com/lankynibbs/nixie, private).
+- Shipped: v0.1.0 — commit `972ce80` ("feat: photorealistic nixie-tube clock desktop widget") on `main`; pushed, remote SHA verified matching local HEAD (2026-12-14).
 - Dev: `npm install` then `npm start` (Electron 45.7.0).
 - Build: `npm run dist` (electron-builder 26.18.0, `--win`) → `dist\Nixie-0.1.0-portable.exe` + `dist\Nixie-0.1.0-setup.exe` + `dist\win-unpacked\Nixie.exe`.
 - Headless capture: `npm run shot` → `shots\shot.png`. The app honors `NIXIE_SHOT=<path>` + `NIXIE_SHOT_SETTINGS='<json>'` (capture-and-exit), used to smoke-test the packaged exe: `NIXIE_SHOT=... ./dist/win-unpacked/Nixie.exe`.
@@ -20,6 +21,7 @@ Nixie — a photorealistic nixie-tube clock desktop widget for Windows (Electron
 - **NSIS setup exe not smoke-tested** — `Nixie-0.1.0-setup.exe` is built (valid, blockmap written) but not run, since installing is a machine side-effect; portable + win-unpacked prove the same app.asar runs.
 - **Cosmetic (renderer)** — cathode mesh is quite faint; the glass highlight streak is identical on every tube (slightly templated). Not bugs; polish candidates.
 - **12-hour "1" glyph** is a minimal vertical stroke + flag (acceptable nixie style).
+- **Dependency advisories** — `npm install` (electron / electron-builder dev deps) reported 12 vulnerabilities (11 moderate, 1 high) plus deprecation warnings (inflight, rimraf@2, glob@7 — old electron-builder transitive deps). Not individually triaged; typical Electron toolchain noise. Re-run `npm audit` after dep bumps.
 
 ## Next steps
 1. User runs `npm start` (or the portable exe) and confirms live behavior — drag, menu, color keys, persistence, sound, startup toggle. Headless capture can't prove interactive behavior; this needs the user's run.
