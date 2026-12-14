@@ -235,6 +235,59 @@ NT.socketFor = function (s) {
   return nc.get('socket') || null;
 };
 
+/* ---- base-off BAKED tube+socket (photographic composite) ----
+ * assets/tubes/tube-socket.png (458x1476): a 3D domed smoked-glass capsule with an
+ * UNLIT mesh cage, brass collar, ribbed body, mounting flange and pins — one photo,
+ * all tubes. In base-off image mode it replaces BOTH the additive flat tube sprite
+ * (the NS digit tile) AND the socket sprite, drawn source-over (opaque). The lit
+ * digit is overlaid procedurally (drawDigitGlow) inside the glass; the NS sprites
+ * are whole tubes so they can't be the overlay. Drawn at w=100 → glass envelope
+ * ~83 (≈ the 88 procedural envelope), flange ~97 (7px gap at the 104 pitch).
+ * top=30 seats the dome at the tube top; collar lands at y~242, pin tips ~349.
+ * The lit digit is drawn at digitScale (0.85) around its center so it clears the
+ * dome with margin; the collar spill targets the dark recess at the collar mouth
+ * (spillY) so the lit seat reads connected instead of a black void. */
+NT.BAKED = { w: 100, h: 322, top: 30, spillY: 239, digitScale: 0.85 };
+
+NT.bakedFor = function (s) {
+  const nc = (typeof window !== 'undefined' && window.NixieConnectors) || null;
+  // base-off + image tube art + the baked sprite loaded. One sprite, all tubes.
+  if (!s || s.base !== 'off' || s.tubeArt === 'procedural' || !nc || !nc.ready()) return null;
+  return nc.get('tube-socket') || null;
+};
+
+NT.drawBakedTube = function (ctx, cx, img, alpha) {
+  if (!img || alpha <= 0.004) return;
+  const { w, h, top } = NT.BAKED;
+  ctx.save();
+  ctx.imageSmoothingEnabled = true;
+  ctx.imageSmoothingQuality = 'high';
+  ctx.globalAlpha = alpha;
+  ctx.drawImage(img, cx - w / 2, top, w, h);
+  ctx.restore();
+};
+
+/* Integration for the baked socket: digit-glow spill on the brass collar so the
+ * socket picks up light from the tube it holds. The photo already carries its own
+ * contact shading (neck seated in the collar), so no heavy occlusion shadow is
+ * added — just the colored spill, clipped to the collar width. */
+NT.drawBakedSpill = function (ctx, cx, lit) {
+  if (!lit || !lit.col) return;
+  const a = lit.alpha || 0;
+  if (a <= 0.01) return;
+  const c = lit.col;
+  ctx.save();
+  ctx.globalCompositeOperation = 'lighter';
+  const g = ctx.createRadialGradient(cx, NT.BAKED.spillY, 2, cx, NT.BAKED.spillY, 26);
+  g.addColorStop(0, `rgba(${c[0] | 0},${c[1] | 0},${c[2] | 0},${0.26 * a})`);
+  g.addColorStop(1, `rgba(${c[0] | 0},${c[1] | 0},${c[2] | 0},0)`);
+  ctx.fillStyle = g;
+  ctx.beginPath();
+  ctx.ellipse(cx, NT.BAKED.spillY, 26, 10, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
+};
+
 NT.drawConnectorSprite = function (ctx, cx, s, lit) {
   // Pedestal connector wins when a base plate is active; otherwise the
   // base-off socket sprite takes the same front-layer slot.

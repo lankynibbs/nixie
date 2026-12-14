@@ -16,14 +16,18 @@
 
   NC.load = () => {
     if (p) return p;
-    let pending = NAMES.length;
+    // base-material flanged sockets + the base-off baked tube+socket composite
+    // (lives under assets/tubes/ but is loaded here so one promise gates boot).
+    const jobs = NAMES.map((n) => ({ n, src: 'assets/connectors/' + n + '.png' }));
+    jobs.push({ n: 'tube-socket', src: 'assets/tubes/tube-socket.png' });
+    let pending = jobs.length;
     p = new Promise((resolve) => {
       const step = () => { if (--pending === 0) { settled = true; resolve(); } };
-      for (const n of NAMES) {
+      for (const j of jobs) {
         const im = new Image();
-        im.onload = () => { imgs[n] = im; step(); };
-        im.onerror = () => { imgs[n] = null; step(); };
-        im.src = 'assets/connectors/' + n + '.png';
+        im.onload = () => { imgs[j.n] = im; step(); };
+        im.onerror = () => { imgs[j.n] = null; step(); };
+        im.src = j.src;
       }
     });
     return p;

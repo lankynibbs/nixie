@@ -253,10 +253,60 @@
       }
 
       const imageMode = NS.ready() && S.tubeArt !== 'procedural';
+      const baked = NT.bakedFor(S);
       const litAlpha = Math.max(aTo, aFrom);
 
-      if (imageMode && litAlpha > 0.01) {
-        // hybrid: image tube + procedural glow
+      if (baked && litAlpha > 0.01) {
+        // BAKED base-off: photographic tube+socket sprite (source-over, opaque)
+        // with the lit digit overlaid procedurally inside the glass, plus the
+        // digit-glow spill on the brass collar. Replaces the flat tube sprite.
+        NT.drawTubeBack(ctx, cx, S, { alpha: litAlpha, col }, true);
+        NT.drawSpriteBloom(ctx, cx, col, litAlpha);
+        NT.drawBakedTube(ctx, cx, baked, 1);
+        const dx = cx - NT.DIGIT_W / 2;
+        const dy = NT.DIGIT_TOP;
+        const dcy = dy + NT.DIGIT_H / 2; // digit center = scale anchor
+        const dsc = NT.BAKED.digitScale;
+        ctx.save();
+        ctx.clip(NT.envelopePath(cx, ty));
+        // shrink the digit about its center so it clears the dome with margin
+        ctx.save();
+        ctx.translate(cx, dcy);
+        ctx.scale(dsc, dsc);
+        ctx.translate(-cx, -dcy);
+        if (aFrom > 0.01 && chFrom !== ' ') {
+          NT.drawDigitGlow(ctx, tint, masks, chFrom, dx, dy, aFrom, col, white);
+        }
+        if (aTo > 0.01) {
+          NT.drawDigitGlow(ctx, tint, masks, chTo, dx, dy, aTo, col, white);
+        }
+        // baked-only polish: a soft radial diffusion bleeds digit light into the
+        // surrounding glass so the stroke reads as volumetric gas discharge rather
+        // than crisp vector line-art. Clipped to the envelope, additive, subtle.
+        const dA = Math.max(aFrom, aTo);
+        if (dA > 0.01) {
+          ctx.save();
+          ctx.globalCompositeOperation = 'lighter';
+          const dg = ctx.createRadialGradient(cx, dcy, 3, cx, dcy, 52);
+          dg.addColorStop(0, `rgba(${col[0] | 0},${col[1] | 0},${col[2] | 0},${0.15 * dA})`);
+          dg.addColorStop(0.55, `rgba(${col[0] | 0},${col[1] | 0},${col[2] | 0},${0.07 * dA})`);
+          dg.addColorStop(1, `rgba(${col[0] | 0},${col[1] | 0},${col[2] | 0},0)`);
+          ctx.fillStyle = dg;
+          ctx.beginPath();
+          ctx.ellipse(cx, dcy, 48, 70, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        }
+        ctx.restore();
+        ctx.restore();
+        NT.drawBakedSpill(ctx, cx, { alpha: litAlpha, col });
+      } else if (baked) {
+        // BAKED unlit slot (e.g. 12-hour leading space): the dark photographic
+        // tube, no digit, no bloom.
+        NT.drawTubeBack(ctx, cx, S, { alpha: 0, col });
+        NT.drawBakedTube(ctx, cx, baked, 1);
+      } else if (imageMode && litAlpha > 0.01) {
+        // hybrid fallback (baked sprite missing): image tube + procedural glow
         NT.drawTubeBack(ctx, cx, S, { alpha: litAlpha, col }, true);
         NT.drawSpriteBloom(ctx, cx, col, litAlpha);
         const ce = colEaseNow();
