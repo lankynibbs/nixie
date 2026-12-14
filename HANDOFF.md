@@ -1,38 +1,50 @@
 # HANDOFF: Nixie
 
-Nixie — a photorealistic nixie-tube clock desktop widget for Windows (Electron 45, Canvas 2D). Built from the user's clock brief: six procedural glass tubes rendering HH:MM:SS with amber bloom, six switchable colors, a frameless/transparent/draggable always-on-top window, tray + right-click menu, settings persistence, an optional wood/metal base, and a soft tick/click sound. Packaged as portable + NSIS .exe. Updated 2026-12-14
+Nixie — a photorealistic nixie-tube clock desktop widget for Windows (Electron 45, Canvas 2D). Six tubes render HH:MM:SS in a hybrid tube-art mode: user-generated photographic digit sprites (glowing filaments inside glass envelopes) composited additively over procedural glass, bloom, cathode mesh, colon dots, and a wood/metal base. Six switchable colors, frameless/transparent/draggable always-on-top window, tray + right-click menu, settings persistence, optional tick/click sound. Packaged as portable + NSIS .exe. Updated 2026-12-14.
 
 ## Run
 - Repo: `C:\Users\kluster\nixie` (remote: https://github.com/lankynibbs/nixie, private).
-- Shipped: v0.1.0 — commit `972ce80` ("feat: photorealistic nixie-tube clock desktop widget") on `main`; pushed, remote SHA verified matching local HEAD (2026-12-14).
+- Shipped: **v0.2.0** — commit `c8ef431` ("feat: hybrid tube rendering — photographic digit sprites + procedural glow") on `main`; pushed, remote SHA verified matching local HEAD (2026-12-14). Prior: v0.1.0 `972ce80` (procedural-only), HANDOFF docs `90e89eb`.
 - Dev: `npm install` then `npm start` (Electron 45.7.0).
-- Build: `npm run dist` (electron-builder 26.18.0, `--win`) → `dist\Nixie-0.1.0-portable.exe` + `dist\Nixie-0.1.0-setup.exe` + `dist\win-unpacked\Nixie.exe`.
+- Build: `npm run dist` (electron-builder 26.18.0, `--win`) → `dist\Nixie-0.2.0-portable.exe` (111.6 MB) + `dist\Nixie-0.2.0-setup.exe` (122.5 MB) + `dist\win-unpacked\Nixie.exe`.
 - Headless capture: `npm run shot` → `shots\shot.png`. The app honors `NIXIE_SHOT=<path>` + `NIXIE_SHOT_SETTINGS='<json>'` (capture-and-exit), used to smoke-test the packaged exe: `NIXIE_SHOT=... ./dist/win-unpacked/Nixie.exe`.
 - Icons regenerate via `powershell -File scripts\make-icons.ps1` then `node scripts\png2ico.js` → `build\`.
 
-## What works
-- **Renderer** (verified): `npm run shot` produces a correct render — six tubes, readable HH:MM:SS, amber glow, glass envelopes, cathode mesh, anode plates, bloom, wooden base. Vision-checked clean/premium, no glitches (fresh run 2026-12-14, `shots\shot.png`).
-- **Packaged exe** (verified): `win-unpacked\Nixie.exe` and `Nixie-0.1.0-portable.exe` both launched headlessly via `NIXIE_SHOT`, exited 0, and captured a correct frame (`shots\smoke.png`, `shots\smoke-portable.png`; vision-confirmed 11:10:36 across six amber tubes).
-- **App icon** (verified): `build\icon.png` reads "12". Fixed a PowerShell `Graphics.DrawString` quirk where the RectangleF overload renders only the first char of a multi-char string; switched to the x,y overload (which centers on the point). Pixel-scanned (wide ink span x:181–353) + vision-confirmed both glyphs.
-- **Main process + controls** (code-verified): frameless transparent window, drag IPC, always-on-top, tray (click→show/focus + menu), full native menu (Always on top / Show seconds / 24h / Leading zero / Color×6 / Base / Opacity / Size / Sound / Show panel / Start with Windows / Quit), settings persistence to `userData\settings.json`, bounds saving, `setLoginItemSettings` startup, single-instance lock. Renderer wires right-click→popup, keys 1–6→color, pointer drag, digit crossfade (340 ms), color lerp (380 ms), WebAudio tick/click.
+## Tube art (hybrid rendering)
+- **Photographic tubes** (default, `tubeArt:'image'`): 10 digit sprites (`src\assets\tubes\digit0-9.png`, black-bg crops ~204×415 px, ~1 MB total, committed) drawn additively (`'lighter'`) at 114×234 logical px, over a procedural glass back/front + radial bloom + colon dots + base. Menu: right-click → **Tube art** → Photographic tubes / Procedural tubes.
+- **`src\sprites.js`** converts each sprite to an additive alpha matte: alpha = glow intensity (max-channel / 255). **Amber** keeps the original hue renormalized to full strength (photographic). **Other colors** tint per pixel: palette color × intensity, plus a smoothstep white-hot core above 62 % intensity. Variants are built lazily per color and cached.
+- **Procedural tubes** (`tubeArt:'procedural'`): vector glass/mesh/digit (`tubes.js`) — the v0.1.0 look.
+- **Graceful fallback**: the renderer uses image mode only when `NS.ready()` (sprites loaded); if sprites fail to load it falls back to procedural. Boot is gated on settings + sprites, so the first painted frame is already correct (no procedural→image flicker).
+
+## What works (verified 2026-12-14)
+- **Sprites load from asar** (verified): all 10 `digitN.png` + `assets/tubes` + `sprites.js` are present in the packaged `app.asar` (grep of the asar header; asar 1.15 MB vs ~1.03 MB sprite payload). `win-unpacked\Nixie.exe` headless capture shows **photographic** tubes → sprites resolve from asar at runtime.
+- **Image mode actually used** (instrumented): a temporary `NS.ready()/failed()/imageMode` hook (since reverted) reported `imageMode:true, ready:true, failed:false` for both dev image/amber and image/green — sprites loaded and composited, not a silent procedural fallback.
+- **Tint preserves structure** (verified): a green-vs-amber same-tube crop shows identical glass envelope, wire-mesh grid, internal supports, and digit glow with bloom — a clean hue shift, not a degradation (tinted tubes measured *higher* luminance stdev from the white-hot core). Amber reads most "real" (classic nixie color); tinted colors are credible monochrome tubes.
+- **Colors** (verified): six palettes (amber / white / red / blue / green / purple); pixel-scanned glow RGB confirms the tint shift (amber r252 g225 b104; blue b-dominant; green g-dominant).
+- **Procedural fallback** (verified): `tubeArt:'procedural'` renders clean vector tubes, distinct from image mode, glitch-free.
+- **Packaged exes** (verified): `win-unpacked\Nixie.exe` and `Nixie-0.2.0-portable.exe` both launched headlessly via `NIXIE_SHOT`, exited 0, and captured correct frames (legible HH:MM:SS, six tubes, tint applied).
+- **Right-edge clip fixed** (verified): `buildSlots` now pads symmetrically (`layout.w = slots + 2×PAD_X` = 792 px), so the last tube's glass rim + bloom fade out instead of being hard-clipped at the window border.
+- **Renderer / controls** (code-verified, carried over from v0.1.0): frameless transparent window, drag IPC, always-on-top, tray (click→show/focus + menu), full native menu (now incl. **Tube art**: Always on top / Show seconds / 24h / Leading zero / Color×6 / Base / Tube art / Opacity / Size / Sound / Show panel / Start with Windows / Quit), settings persistence to `userData\settings.json`, bounds saving, `setLoginItemSettings` startup, single-instance lock. Renderer wires right-click→popup, keys 1–6→color, pointer drag, digit crossfade (340 ms), color lerp (380 ms), WebAudio tick/click.
+- **App icon** (verified, v0.1.0): `build\icon.png` reads "12" (PowerShell `Graphics.DrawString` x,y-overload fix; pixel-scanned + vision-confirmed).
 
 ## Known issues
 - **Unsigned** — no code-signing cert; Windows SmartScreen will prompt on first run of the .exe. Expected for a personal build.
-- **NSIS setup exe not smoke-tested** — `Nixie-0.1.0-setup.exe` is built (valid, blockmap written) but not run, since installing is a machine side-effect; portable + win-unpacked prove the same app.asar runs.
-- **Cosmetic (renderer)** — cathode mesh is quite faint; the glass highlight streak is identical on every tube (slightly templated). Not bugs; polish candidates.
-- **12-hour "1" glyph** is a minimal vertical stroke + flag (acceptable nixie style).
-- **Dependency advisories** — `npm install` (electron / electron-builder dev deps) reported 12 vulnerabilities (11 moderate, 1 high) plus deprecation warnings (inflight, rimraf@2, glob@7 — old electron-builder transitive deps). Not individually triaged; typical Electron toolchain noise. Re-run `npm audit` after dep bumps.
+- **NSIS setup exe not smoke-tested** — `Nixie-0.2.0-setup.exe` is built (valid, blockmap written) but not run, since installing is a machine side-effect; portable + win-unpacked prove the same app.asar runs.
+- **Tinted tubes are monochrome** — by design (a nixie gas-discharge glow is a single color): amber keeps full photographic hue, other colors flatten hue but preserve glass/mesh/digit structure. Not a bug.
+- **Dependency advisories** — `npm install` (electron / electron-builder dev deps) reported ~12 vulnerabilities (11 moderate, 1 high) plus deprecation warnings (inflight, rimraf@2, glob@7 — old electron-builder transitive deps). Not individually triaged; typical Electron toolchain noise. Re-run `npm audit` after dep bumps.
 
 ## Next steps
-1. User runs `npm start` (or the portable exe) and confirms live behavior — drag, menu, color keys, persistence, sound, startup toggle. Headless capture can't prove interactive behavior; this needs the user's run.
-2. Optional polish: strengthen the cathode mesh, vary the per-tube glass highlight, consider a dedicated colon tube.
+1. User runs `npm start` (or the portable exe) and confirms live behavior — drag, menu, Tube art toggle, color keys 1–6, persistence, sound, startup toggle. Headless capture can't prove interactive behavior; this needs the user's run.
+2. Optional polish: regenerate/replace digit sprites at higher resolution, or build per-color sprite sheets if the monochrome tint ever looks too flat for a given palette.
 3. Optional: add a code-signing cert if the .exe should avoid the SmartScreen prompt.
 
 ## Files
-- `C:\Users\kluster\nixie\src\main.js` — main process (window, tray, menu, persistence, IPC, startup).
-- `C:\Users\kluster\nixie\src\renderer.js` — time→tubes, crossfade, color lerp, input, sound.
-- `C:\Users\kluster\nixie\src\tubes.js` — procedural tube/glass/mesh/digit rendering.
+- `C:\Users\kluster\nixie\src\main.js` — main process (window, tray, menu incl. Tube art, persistence, IPC, startup).
+- `C:\Users\kluster\nixie\src\renderer.js` — time→tubes, image/procedural mode switch, crossfade, color lerp, input, sound.
+- `C:\Users\kluster\nixie\src\tubes.js` — procedural tube/glass/mesh/digit/colon/base rendering + sprite & bloom draw helpers.
+- `C:\Users\kluster\nixie\src\sprites.js` — digit-sprite loader + additive alpha-matte tinting (per-color variants).
 - `C:\Users\kluster\nixie\src\colors.js` — six tube color palettes.
+- `C:\Users\kluster\nixie\src\assets\tubes\digit0-9.png` — photographic digit-tube sprites (~1 MB total, committed).
 - `C:\Users\kluster\nixie\src\preload.js` — contextBridge IPC.
 - `C:\Users\kluster\nixie\src\index.html`, `C:\Users\kluster\nixie\src\styles.css` — canvas shell.
 - `C:\Users\kluster\nixie\scripts\make-icons.ps1`, `C:\Users\kluster\nixie\scripts\png2ico.js` — icon generation.
