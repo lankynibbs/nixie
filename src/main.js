@@ -36,10 +36,10 @@ let dragOff = null;
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
-/* Base menu offers wood/metal/copper only — the Off option was removed (the
- * floating tubes read differently from the pedestal tubes). A legacy 'off'
- * setting saved before the removal coerces to the default plate. */
-const BASES = ['wood', 'metal', 'copper'];
+/* Base menu: wood/metal/copper pedestals plus 'none' (tubes only — no plate,
+ * no sockets, no collars). A legacy 'off' setting (the v0.5.x baked-socket
+ * mode removed in v0.7.0) still coerces to the default plate. */
+const BASES = ['wood', 'metal', 'copper', 'none'];
 function coerceBase() {
   if (!BASES.includes(settings.base)) settings.base = 'wood';
 }
@@ -146,6 +146,7 @@ function buildMenu() {
         radio('Walnut wood', 'wood', 'base'),
         radio('Brushed metal', 'metal', 'base'),
         radio('Steampunk copper', 'copper', 'base'),
+        radio('None (tubes only)', 'none', 'base'),
       ],
     },
     {

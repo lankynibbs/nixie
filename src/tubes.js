@@ -180,40 +180,59 @@ NT.drawDigitGhost = function (ctx, masks, ch, x, y, alpha) {
   ctx.restore();
 };
 
-/* ---- tube shell ---- */
-NT.envelopePath = function (cx, ty) {
+/* ---- tube shell ----
+ * `round` (base 'none' only): the envelope ends in a rounded glass cap instead
+ * of the flat neck cut. On a pedestal the flat cut (y=ty+236) hides behind the
+ * collar/socket block; with no base hardware the cut would read as a hard clip,
+ * so tubes-only mode bulges the neck end into a closed capsule (bottom ty+248). */
+NT.envelopePath = function (cx, ty, round) {
   const p = new Path2D();
   p.moveTo(cx - 44, ty + 44);
   p.bezierCurveTo(cx - 44, ty + 14, cx - 26, ty + 2, cx, ty + 2);
   p.bezierCurveTo(cx + 26, ty + 2, cx + 44, ty + 14, cx + 44, ty + 44);
   p.lineTo(cx + 44, ty + 196);
   p.bezierCurveTo(cx + 44, ty + 214, cx + 21, ty + 218, cx + 19, ty + 236);
-  p.lineTo(cx - 19, ty + 236);
+  if (round) {
+    p.bezierCurveTo(cx + 17, ty + 245, cx + 10, ty + 248, cx, ty + 248);
+    p.bezierCurveTo(cx - 10, ty + 248, cx - 17, ty + 245, cx - 19, ty + 236);
+  } else {
+    p.lineTo(cx - 19, ty + 236);
+  }
   p.bezierCurveTo(cx - 21, ty + 218, cx - 44, ty + 214, cx - 44, ty + 196);
   p.closePath();
   return p;
 };
 
+/* ---- base 'none' — tubes only: no pedestal plate, no sockets, no collars.
+ * Introduced after the v0.7.0 base-off removal: unlike the old baked-socket
+ * 'off' composite, 'none' draws the bare tubes (image sprite or procedural
+ * glass) with nothing underneath. NONE_H is the tubes-only layout height:
+ * the sprite bottom lands at PAD_Y + 236 = 264 and the rounded procedural
+ * cap (envelopePath round) at PAD_Y + 248 = 276; 294 clears both with the
+ * glow-bleed margin (nothing luminous reaches below y=250). */
+NT.noBase = function (s) { return !!s && s.base === 'none'; };
+NT.NONE_H = NT.PAD_Y + 236 + NT.MARGIN; // 294
+
 /* ---- photographic connector (flanged-socket sprite, one per base material) ----
  * connectors.js loads AFTER tubes.js, so window.NixieConnectors is resolved lazily
  * at draw time. When a connector is active it replaces the procedural socket block
  * (drawTubeBack) and the metal collar (drawTubeFront / drawTubeFrontImage); the
- * renderer draws the sprite in the front layer via drawConnectorSprite(). Falls back
- * to the procedural socket/collar when tube art is 'procedural' or the sprite is
- * missing. `top` seats the socket-head body (>60% sprite width, fy~0.08-0.12) at
- * the tube glass-neck bottom (y~252) so the neck enters the socket and the flange
- * lands on the pedestal's top band (y~298-311); previously top=262 left a dark
- * ~10px gap between neck and socket that read as a floating tube.
- *
- * No base-off mode: a base plate is always active (the Off option was removed —
- * the floating tubes read differently from the pedestal tubes). */
+ * renderer draws the sprite in the front layer via drawConnectorSprite(). Falls
+ * back to the procedural socket/collar when tube art is 'procedural' or the
+ * sprite is missing, and is fully suppressed for base 'none' (tubes only — no
+ * sockets, no collars). `top` seats the socket-head body (>60% sprite width,
+ * fy~0.08-0.12) at the tube glass-neck bottom (y~252) so the neck enters the
+ * socket and the flange lands on the pedestal's top band (y~298-311); previously
+ * top=262 left a dark ~10px gap between neck and socket that read as a floating
+ * tube. */
 NT.CONNECTOR = { w: 54, top: 245 };  // sprite draw width (logical px) + socket-head top y
 
 NT.connectorFor = function (s) {
   const nc = (typeof window !== 'undefined' && window.NixieConnectors) || null;
   // The connector follows the photographic pedestal: image mode + a base plate only.
   // Procedural tube art stays fully procedural — NT.drawBase slab + drawn socket/collar.
-  if (!s || s.tubeArt === 'procedural' || !nc || !nc.ready()) return null;
+  // Base 'none' has no pedestal at all, so no connector either.
+  if (!s || s.tubeArt === 'procedural' || NT.noBase(s) || !nc || !nc.ready()) return null;
   return nc.get(s.base) || null;
 };
 
@@ -235,36 +254,40 @@ NT.drawConnectorSprite = function (ctx, cx, s) {
 
 NT.drawTubeBack = function (ctx, cx, s, lit, image) {
   const ty = NT.PAD_Y;
-  const env = NT.envelopePath(cx, ty);
+  const env = NT.envelopePath(cx, ty, NT.noBase(s));
 
-  // contact shadow of socket on the base plate
-  const cs = ctx.createRadialGradient(cx, 302, 2, cx, 302, 34);
-  cs.addColorStop(0, 'rgba(0,0,0,0.4)');
-  cs.addColorStop(1, 'rgba(0,0,0,0)');
-  ctx.fillStyle = cs;
-  ctx.beginPath();
-  ctx.ellipse(cx, 302, 34, 7, 0, 0, Math.PI * 2);
-  ctx.fill();
-
-  // socket block — skipped when a photographic connector is drawn in the front layer
-  if (!NT.connectorFor(s)) {
-    const sock = ctx.createLinearGradient(cx - 26, 0, cx + 26, 0);
-    sock.addColorStop(0, '#241f1b');
-    sock.addColorStop(0.5, '#15110e');
-    sock.addColorStop(1, '#0c0a08');
-    ctx.fillStyle = sock;
+  // contact shadow + socket block — both belong to the pedestal; base 'none'
+  // (tubes only) draws neither
+  if (!NT.noBase(s)) {
+    // contact shadow of socket on the base plate
+    const cs = ctx.createRadialGradient(cx, 302, 2, cx, 302, 34);
+    cs.addColorStop(0, 'rgba(0,0,0,0.4)');
+    cs.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = cs;
     ctx.beginPath();
-    ctx.roundRect(cx - 26, ty + 242, 52, 32, 6);
+    ctx.ellipse(cx, 302, 34, 7, 0, 0, Math.PI * 2);
     ctx.fill();
-    ctx.strokeStyle = 'rgba(255,255,255,0.08)';
-    ctx.lineWidth = 1;
-    ctx.stroke();
-    // socket ring highlight
-    ctx.strokeStyle = 'rgba(255,255,255,0.05)';
-    ctx.beginPath();
-    ctx.moveTo(cx - 24, ty + 248);
-    ctx.lineTo(cx + 24, ty + 248);
-    ctx.stroke();
+
+    // socket block — skipped when a photographic connector is drawn in the front layer
+    if (!NT.connectorFor(s)) {
+      const sock = ctx.createLinearGradient(cx - 26, 0, cx + 26, 0);
+      sock.addColorStop(0, '#241f1b');
+      sock.addColorStop(0.5, '#15110e');
+      sock.addColorStop(1, '#0c0a08');
+      ctx.fillStyle = sock;
+      ctx.beginPath();
+      ctx.roundRect(cx - 26, ty + 242, 52, 32, 6);
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(255,255,255,0.08)';
+      ctx.lineWidth = 1;
+      ctx.stroke();
+      // socket ring highlight
+      ctx.strokeStyle = 'rgba(255,255,255,0.05)';
+      ctx.beginPath();
+      ctx.moveTo(cx - 24, ty + 248);
+      ctx.lineTo(cx + 24, ty + 248);
+      ctx.stroke();
+    }
   }
 
   // envelope glass fill (skipped in image-tube mode — the sprite brings its own glass)
@@ -293,7 +316,7 @@ NT.drawTubeBack = function (ctx, cx, s, lit, image) {
 
 NT.drawTubeFront = function (ctx, cx, s, meshPattern) {
   const ty = NT.PAD_Y;
-  const env = NT.envelopePath(cx, ty);
+  const env = NT.envelopePath(cx, ty, NT.noBase(s));
 
   ctx.save();
   ctx.clip(env);
@@ -373,8 +396,9 @@ NT.drawTubeFront = function (ctx, cx, s, meshPattern) {
 
   ctx.restore();
 
-  // metal collar under envelope — skipped when a photographic connector is drawn
-  if (!NT.connectorFor(s)) {
+  // metal collar under envelope — skipped when a photographic connector is drawn,
+  // or for base 'none' (tubes only: no collar)
+  if (!NT.connectorFor(s) && !NT.noBase(s)) {
     const col = ctx.createLinearGradient(cx - 21, 0, cx + 21, 0);
     col.addColorStop(0, '#3c4046');
     col.addColorStop(0.5, '#787f88');
@@ -585,9 +609,10 @@ NT.drawSpriteBloom = function (ctx, cx, col, alpha) {
 };
 
 /* Front layer for image mode: just the metal collar (sprite owns the glass).
- * Skipped when a photographic connector is active — it replaces the collar. */
+ * Skipped when a photographic connector is active — it replaces the collar —
+ * and for base 'none' (tubes only: no collar). */
 NT.drawTubeFrontImage = function (ctx, cx, s) {
-  if (NT.connectorFor(s)) return;
+  if (NT.connectorFor(s) || NT.noBase(s)) return;
   const ty = NT.PAD_Y;
   const col = ctx.createLinearGradient(cx - 21, 0, cx + 21, 0);
   col.addColorStop(0, '#3c4046');

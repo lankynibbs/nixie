@@ -48,11 +48,12 @@
   /* ---- base plates: sprite pedestal (photographic) or procedural slab ----
    * Base art follows the tube-art toggle ("same pipeline as the tubes"):
    * photographic -> pre-matted plate sprite drawn as a plinth under the tubes;
-   * procedural -> the gradient slab in tubes.js. A base plate is always on
-   * (the Off option was removed — the tubes read differently without one).
+   * procedural -> the gradient slab in tubes.js. Base 'none' (tubes only)
+   * draws neither — no plate, no slab, no sockets, no collars — and the
+   * layout shrinks to the tubes (NT.NONE_H).
    * Layout height grows to seat the pedestal (plate top at NT.PLATE_TOP). */
   function baseSpriteFor(s) {
-    if (!s || s.tubeArt === 'procedural') return null;
+    if (!s || s.tubeArt === 'procedural' || s.base === 'none') return null;
     if (!NB || !NB.ready()) return null;
     return NB.get(s.base) || null;
   }
@@ -62,12 +63,14 @@
   function computeLayoutH() {
     if (!layout) return NT.H;
     if (!S) return NT.H;
+    if (S.base === 'none') return NT.NONE_H;
     const spr = baseSpriteFor(S);
     if (!spr) return NT.H;
     return Math.round(NT.PLATE_TOP + pedestalHeight(layout.w, spr) + NT.MARGIN);
   }
   function drawBaseLayer(ctx, W, s) {
     if (!s) return;
+    if (s.base === 'none') return; // tubes only: no plate, no slab
     const spr = baseSpriteFor(s);
     if (!spr) { NT.drawBase(ctx, W, s); return; }
     const baseW = W - 32;
@@ -234,7 +237,7 @@
 
       const cx = sl.x + NT.PITCH / 2;
       const ty = NT.PAD_Y;
-      const env = NT.envelopePath(cx, ty);
+      const env = NT.envelopePath(cx, ty, NT.noBase(S));
 
       let aFrom = 0;
       let aTo = 0;
