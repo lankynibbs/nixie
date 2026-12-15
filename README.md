@@ -42,6 +42,9 @@ Produces in `dist/`:
 
 - `Nixie-<version>-portable.exe` — portable, no install.
 - `Nixie-<version>-setup.exe` — NSIS one-click installer.
+- `Nixie-<version>-setup.msi` — Windows Installer (MSI) package.
+
+> App + tray icon: a nixie tube with a glowing zero, with a dedicated small-size tray design (v1.2.0+).
 
 > Unsigned build — Windows SmartScreen may prompt on first run ("More info → Run anyway").
 
