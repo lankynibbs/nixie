@@ -12,7 +12,7 @@ A photorealistic nixie-tube clock desktop widget for Windows. Six glass tubes (I
 - **Base pedestal** — walnut wood, brushed metal, or steampunk copper, each tube seated in a matching flanged-socket connector — or **None**: tubes only, no pedestal, sockets, or collars (v1.1.0+).
 - **Soft tick / cathode-click sound** (WebAudio, toggleable, no audio assets).
 - **System tray** + **right-click menu** for every setting; **keys 1–6** switch color.
-- **About popup** (v1.3.0+) — Nerdfull banner + credits, from the right-click/tray menu.
+- **About popup** (v1.3.0+) — Nerdfull banner, credits, and build version, from the right-click/tray menu.
 - **Remembers** window position, size, color, and all settings between launches; optional **start with Windows**.
 
 ## Controls
@@ -36,6 +36,8 @@ npm start          # launches the clock via Electron
 
 ## Build (Windows .exe)
 
+> **Installing doesn't need npm or Node.js** — those are only for building the packages from source. End users just run one of the files below.
+
 ```bash
 npm run dist       # electron-builder --win
 ```
@@ -43,8 +45,8 @@ npm run dist       # electron-builder --win
 Produces in `dist/`:
 
 - `Nixie-<version>-portable.exe` — portable, no install.
-- `Nixie-<version>-setup.exe` — NSIS one-click installer.
-- `Nixie-<version>-setup.msi` — Windows Installer (MSI) package.
+- `Nixie-<version>-setup.exe` — NSIS assisted installer: pick the install location and "just me / all users", with a **Create desktop shortcut** checkbox (v1.4.0+). Uninstall via Settings → Apps. A `--no-desktop-shortcut` CLI flag also skips the shortcut.
+- `Nixie-<version>-setup.msi` — Windows Installer (MSI) package; creates desktop + Start Menu shortcuts. Uninstall via Settings → Apps.
 
 > App + tray icon: a nixie tube with a glowing zero, with a dedicated small-size tray design (v1.2.0+).
 
