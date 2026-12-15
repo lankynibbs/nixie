@@ -1,5 +1,7 @@
 'use strict';
 /* Wraps PNGs into build/icon.ico (PNG-compressed entries, valid Vista+).
+ * Entries come from build/ico/<size>.png (see scripts/make-icons.py):
+ * 16/24/32 = tray design (legible small), 48..256 = photographic master.
  * Usage: node scripts/png2ico.js */
 const fs = require('fs');
 const path = require('path');
@@ -10,10 +12,8 @@ function entry(file, size) {
   return { size, data: fs.readFileSync(file) };
 }
 
-const entries = [
-  entry(path.join(build, 'tray.png'), 32),
-  entry(path.join(build, 'icon256.png'), 256),
-];
+const SIZES = [16, 24, 32, 48, 64, 128, 256];
+const entries = SIZES.map((sz) => entry(path.join(build, 'ico', `${sz}.png`), sz));
 
 const header = Buffer.alloc(6 + 16 * entries.length);
 header.writeUInt16LE(0, 0); // reserved

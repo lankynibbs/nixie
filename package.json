@@ -20,7 +20,8 @@
     "files": [
       "src/**/*",
       "build/icon.ico",
-      "build/icon.png"
+      "build/icon.png",
+      "build/tray.png"
     ],
     "win": {
       "icon": "build/icon.ico",
@@ -36,6 +37,12 @@
           "arch": [
             "x64"
           ]
+        },
+        {
+          "target": "msi",
+          "arch": [
+            "x64"
+          ]
         }
       ]
     },
@@ -43,6 +50,9 @@
       "oneClick": true,
       "perMachine": false,
       "artifactName": "Nixie-${version}-setup.exe"
+    },
+    "msi": {
+      "artifactName": "Nixie-${version}-setup.msi"
     },
     "portable": {
       "artifactName": "Nixie-${version}-portable.exe"
