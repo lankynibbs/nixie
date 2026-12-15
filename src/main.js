@@ -228,8 +228,14 @@ function openAbout() {
     icon: path.join(__dirname, '..', 'build', 'icon.png'),
     webPreferences: { contextIsolation: true, nodeIntegration: false, spellcheck: false },
   });
-  aboutWin.loadFile(path.join(__dirname, 'about.html'));
-  aboutWin.once('ready-to-show', () => {
+  // Version rides in the URL hash (#v=x.y.z); the window needs no preload.
+  // Shown on did-finish-load, NOT ready-to-show: about's ready-to-show never
+  // fires reliably in dev (the page loads — dom-ready/did-finish-load both
+  // fire — but the paint-gated event doesn't), which would leave the About
+  // window invisible since show() lives in that handler.
+  aboutWin.loadFile(path.join(__dirname, 'about.html'), { hash: 'v=' + app.getVersion() });
+  aboutWin.webContents.once('did-finish-load', () => {
+    if (!aboutWin || aboutWin.isDestroyed()) return;
     const anchor = (win && !win.isDestroyed()) ? win.getBounds() : screen.getPrimaryDisplay().bounds;
     const d = screen.getDisplayMatching(anchor);
     const b = aboutWin.getBounds();

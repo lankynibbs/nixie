@@ -32,6 +32,7 @@
   .tag { color: #f0e4cd; font-size: 13px; }
   .credit { color: #c9b48f; }
   .license { color: #a8946f; }
+  .version { color: #8a7a5c; font-size: 11px; letter-spacing: 0.05em; }
 </style>
 </head>
 <body>
@@ -44,9 +45,14 @@
       <p class="tag">A photo-realistic nixie-tube clock desktop widget for Windows.</p>
       <p class="credit">Created for Nerdfull by Darryl Watson.</p>
       <p class="license">Free to download and use for personal, hobby, study, share, and other noncommercial purposes.</p>
+      <p class="version" id="versionLine"></p>
     </div>
   </div>
 <script>
+  // Version arrives via the loadFile hash (#v=x.y.z) — this window has no
+  // preload, so read it straight from the URL.
+  const v = new URLSearchParams(location.hash.slice(1)).get('v');
+  if (v) document.getElementById('versionLine').textContent = 'Version ' + v;
   document.querySelector('.close').addEventListener('click', () => window.close());
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape') window.close(); });
 </script>
