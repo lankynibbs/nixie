@@ -32,7 +32,9 @@ let lastLayout = null;
 let saveTimer = null;
 let boundsTimer = null;
 let shotTimer = null;
+let shotTarget = null;
 let dragOff = null;
+let aboutWin = null;
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
@@ -187,6 +189,8 @@ function buildMenu() {
     { type: 'separator' },
     toggle('Start with Windows', 'startup'),
     { type: 'separator' },
+    { label: 'About Nixie…', click: () => openAbout() },
+    { type: 'separator' },
     { label: 'Quit', accelerator: 'CmdOrCtrl+Q', click: () => app.quit() },
   ]);
 }
@@ -205,6 +209,39 @@ function makeTray() {
     if (win.isVisible()) win.focus();
     else win.show();
   });
+}
+
+/* ---- about popup (Nerdfull banner + credits) ---- */
+function openAbout() {
+  if (aboutWin && !aboutWin.isDestroyed()) { aboutWin.focus(); return; }
+  aboutWin = new BrowserWindow({
+    width: 460,
+    height: 412,
+    frame: false,
+    transparent: true,
+    hasShadow: true,
+    resizable: false,
+    minimizable: false,
+    maximizable: false,
+    backgroundColor: '#00000000',
+    title: 'About Nixie',
+    icon: path.join(__dirname, '..', 'build', 'icon.png'),
+    webPreferences: { contextIsolation: true, nodeIntegration: false, spellcheck: false },
+  });
+  aboutWin.loadFile(path.join(__dirname, 'about.html'));
+  aboutWin.once('ready-to-show', () => {
+    const anchor = (win && !win.isDestroyed()) ? win.getBounds() : screen.getPrimaryDisplay().bounds;
+    const d = screen.getDisplayMatching(anchor);
+    const b = aboutWin.getBounds();
+    aboutWin.setPosition(
+      Math.round(d.workArea.x + (d.workArea.width - b.width) / 2),
+      Math.round(d.workArea.y + (d.workArea.height - b.height) / 2)
+    );
+    aboutWin.setAlwaysOnTop(true, 'floating');
+    aboutWin.show();
+    if (SHOT && process.env.NIXIE_SHOT_ABOUT === '1') shotTarget = aboutWin;
+  });
+  aboutWin.on('closed', () => { aboutWin = null; });
 }
 
 /* ---- window ---- */
@@ -247,6 +284,7 @@ function createWindow() {
     win.setOpacity(clamp(settings.opacity, 0.25, 1));
     win.show();
     if (SHOT) {
+      if (process.env.NIXIE_SHOT_ABOUT === '1') openAbout();
       shotTimer = setTimeout(captureShot, +(process.env.NIXIE_SHOT_DELAY || 2200));
     }
   });
@@ -266,9 +304,10 @@ function createWindow() {
 }
 
 function captureShot() {
-  if (!win || win.isDestroyed()) return;
+  const t = shotTarget || win;
+  if (!t || t.isDestroyed()) return;
   fs.mkdirSync(path.dirname(SHOT), { recursive: true });
-  win.capturePage().then((img) => {
+  t.capturePage().then((img) => {
     fs.writeFileSync(SHOT, img.toPNG());
     app.exit(0);
   });
