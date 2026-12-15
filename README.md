@@ -12,6 +12,7 @@ A photorealistic nixie-tube clock desktop widget for Windows. Six glass tubes (I
 - **Base pedestal** — walnut wood, brushed metal, or steampunk copper, each tube seated in a matching flanged-socket connector — or **None**: tubes only, no pedestal, sockets, or collars (v1.1.0+).
 - **Soft tick / cathode-click sound** (WebAudio, toggleable, no audio assets).
 - **System tray** + **right-click menu** for every setting; **keys 1–6** switch color.
+- **About popup** (v1.3.0+) — Nerdfull banner + credits, from the right-click/tray menu.
 - **Remembers** window position, size, color, and all settings between launches; optional **start with Windows**.
 
 ## Controls
@@ -22,6 +23,7 @@ A photorealistic nixie-tube clock desktop widget for Windows. Six glass tubes (I
 | Always on top / seconds / 12-24h / leading zero | Right-click menu |
 | Base, opacity, size, sound | Right-click menu submenus |
 | Start with Windows | Right-click menu |
+| About | Right-click → About Nixie… |
 | Move the clock | Drag the tubes |
 | Quit | Right-click → Quit, or `Ctrl+Q` |
 
@@ -54,7 +56,7 @@ Produces in `dist/`:
 npm run shot       # headless capture -> shots/shot.png
 ```
 
-The app also honors `NIXIE_SHOT=<path>` and `NIXIE_SHOT_SETTINGS='{"color":"red"}'` env vars (captures a frame and exits) — used to smoke-test the packaged exe.
+The app also honors `NIXIE_SHOT=<path>` and `NIXIE_SHOT_SETTINGS='{"color":"red"}'` env vars (captures a frame and exits) — used to smoke-test the packaged exe. `NIXIE_SHOT_ABOUT=1` captures the About popup instead of the main window.
 
 ## Tech
 
