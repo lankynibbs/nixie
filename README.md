@@ -9,7 +9,7 @@ A photorealistic nixie-tube clock desktop widget for Windows. Six glass tubes (I
 - **Six tube colors** — Classic Amber, Pure White, Red, Blue, Green, Purple — with smooth color-lerp transitions.
 - **Smooth digit transitions** — a gentle cathode-swap crossfade every second.
 - **Desktop-widget behavior** — frameless, transparent, draggable by the tubes, toggleable always-on-top, opacity and size scaling.
-- **Base pedestal** — walnut wood, brushed metal, or steampunk copper; each tube seats in a matching flanged-socket connector.
+- **Base pedestal** — walnut wood, brushed metal, or steampunk copper, each tube seated in a matching flanged-socket connector — or **None**: tubes only, no pedestal, sockets, or collars (v1.1.0+).
 - **Soft tick / cathode-click sound** (WebAudio, toggleable, no audio assets).
 - **System tray** + **right-click menu** for every setting; **keys 1–6** switch color.
 - **Remembers** window position, size, color, and all settings between launches; optional **start with Windows**.
